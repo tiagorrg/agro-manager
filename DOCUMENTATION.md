@@ -1246,8 +1246,7 @@ npm --prefix backend start
 Registry-проверка `docker buildx imagetools inspect postgres:17` без daemon
 вернула PostgreSQL 17.11 и image-index digest
 `sha256:2d2b8998d31037bf721cfdf764d76ba74171b4fab3431b7f72c27c56ddbdf9e3`.
-Compose использует тег `postgres:17`; это зафиксированный результат проверки,
-а не утверждение о запуске именно этого образа.
+Compose db/db-test закреплены на `postgres:17@sha256:2d2b8998d31037bf721cfdf764d76ba74171b4fab3431b7f72c27c56ddbdf9e3`. На финальном исправлении digest повторно проверен через buildx: manifest содержит аннотации17.11 и linux/arm64. Это выбор образа, а не доказательство Docker runtime.
 
 ### Учебное заполнение C02
 
@@ -1542,7 +1541,10 @@ resetTestDatabase с проверкой URL и current_database(), затем se
 SERIALIZABLE транзакции. Никогда не использует main DATABASE_URL для reset/seed.
 Private local IPC с индивидуальным token перезапускает только его child, сохраняя БД.
 Test worker закрывает HTTP connections при остановке. Контрольных HTTP routes
-в production приложении нет; штатный production index shutdown тестом не подтверждён.
+в production приложении нет. Исторический C09 worker-тест не подтверждал штатный
+production index shutdown; F02 отдельно воспроизвёл и исправил ожидание незавершённых
+HTTP-заголовков настоящим production child-тестом (см. итоговый раздел F02 и
+[доказательства](docs/coursework/database/evidence/f02-checks.txt)).
 
 Demo-режим раздаёт уже собранный `build` на3312 с префиксом `/agro-manager/` и HashRouter.
 Express/БД не нужны. Тесты получают новые независимые browser contexts/storage,
@@ -1878,7 +1880,7 @@ Demo GitHub Pages содержит только явное пояснение с
 [словарь](docs/coursework/database/data-dictionary.md),
 [нормализация](docs/coursework/database/normalization.md),
 [покрытие](docs/coursework/database/query-coverage.md).
-21 SQL SELECT покрывает по≥3 разных запроса для projection,selection,union,
+Исторический F01:21 SQL SELECT покрывал по≥3 разных запроса для projection,selection,union,
 intersection,difference,CROSS JOIN,conditional JOIN,NATURAL JOIN и rename;
 деление исключено. NATURAL JOIN только по ограниченным подзапросам.
 Статический expected-results.json выведен из canonical seed независимо от SQL.
@@ -1942,3 +1944,15 @@ F02-контрольный browser case сохраняет583.2т/120.5га че
 `node --test scripts/startPostgresqlE2e.test.js`. Не запускать DB suite одновременно
 с PostgreSQL E2E. Пользовательский Chromium задаётся исключительно env override.
 Docker runtime и внешние OSM/Open-Meteo не включаются в локальный PostgreSQL PASS.
+
+### Итоговое исправление после полного ревью
+
+SQL-каталог расширен до24 запросов: обязательные grouping/sorting имеют по≥3 IDs,
+GROUP BY и ORDER BY контролируются checker; агрегаты выведены вручную из seed.
+XML сохраняет весь Polygon JSON, принятый HTTP CRUD (bbox, дополнительные JSON-члены,
+внутренние кольца и null), с прежними ограничениями размеров/структуры/геометрии.
+Редактор, журнал и календарная карточка показывают полные плановые и фактические
+дату/начало/конец для любого статуса и читающей роли. Отсутствие указано явно;
+редактор очищает actual через null, actualDate обязателен лишь для «Выполнено».
+Совместимая календарная проекция не менялась. Актуальные результаты —
+[итоговая приёмка](docs/coursework/database/acceptance-results.md).

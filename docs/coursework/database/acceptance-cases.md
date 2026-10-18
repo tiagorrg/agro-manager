@@ -33,13 +33,15 @@ Restore создаёт собственные новые `agro_restore_*` баз
 | 09 | Вызвать register_harvest для допустимых и недопустимых площади/массы/дат, в т.ч.0т | Корректная запись сохраняется; неправильная откатывается; нулевой сбор отличается от отсутствия; DB/API |
 | 10 | INSERT/UPDATE/DELETE операции и assignments; откат транзакции | Аудит содержит snapshots, удалённая операция остаётся в истории; rollback не оставляет событие; DB |
 | 11 | XML export→пустая guarded test DB→import→повтор; затем файл с отсутствующим planting | Связи/escaped UTF-8 сохранены; повтор skip; плохой файл не меняет экспорт/БД, файл и ошибка остаются в UI; DB/API/browser |
-| 12 | Canonical seed плюс refresh только в test DB → выполнить coursework:check | 21 SELECT равен независимому expected-results;≥3 query IDs на каждый обязательный вид алгебры, JOIN виды отдельно; SQL |
+| 12 | Canonical seed плюс refresh только в test DB → выполнить coursework:check | 24 SELECT равны независимому expected-results;≥3 query IDs на каждый из11 обязательных видов, включая grouping/sorting; JOIN виды отдельно; SQL |
 | 13 | Snapshot=null → создать снимок; срез/поворот/хозяйство/детализация; поменять сезон | Суммы/взвешенная урожайность совпадают с фактами; смена фильтра не делает refresh; guest не имеет UI refresh; DB/API/browser |
 | 14 | Изменить/удалить core-сбор → читать OLAP → refresh; вызвать ошибку/параллельный refresh | Старый снимок виден до явного refresh; новый учитывает изменение/удаление; ошибка сохраняет старый; конкурентный refresh409; DB/API/browser |
 | 15 | Canonical seed с100audit/40facts → custom backup → новая owned restore DB → проверить схему/строки/CRUD; повреждённый архив | Совпадают17таблиц/ограничения/функции/registry/суммы; CRUD/procedure/trigger работают; ошибка реального pg_restore откатывает user tables; native tools |
 | 16 | Отдельная static Pages сборка без Express → coreFlow, reload, DOCX, карта, сезон, mobile375; повредить localStorage | CRUD/числа сохранены локально, исходный JSON/шаблоны не сбрасываются; XML/OLAP объясняют необходимость сервера, backend-запросов нет; demo browser |
 | 17 | Настоящий production index child на свободном порту → completed keepalive /health и /health/db; отдельно незавершённые заголовки → SIGTERM | Child завершает HTTP и pool; частичный запрос принудительно закрывается после2с grace, порт снова доступен, exit0; Node/native DB |
 | 18 | gstack/browse на localhost с guarded fixture → карта, выбор сезона, форма/ошибка, XML и OLAP | UI проверен вручную со снимками; доступность внешних OSM/Open-Meteo отмечается отдельно, без подмены локального PASS |
+| 19 | HTTP создать/изменить Polygon с bbox, дополнительными JSON-членами и внутренним кольцом; второе поле с null → XML export→parse→пустая guarded test DB→import→export | Весь coordinates глубоко равен исходному JSON; кольца/null/дополнительные данные сохранены. Неверная геометрия, DTD/XXE/лимиты по-прежнему отклоняются; API/DB/XML |
+| 20 | Начатая работа с различными plan/actual date/start/end → открыть редактор, сохранить без изменений, изменить, очистить actual; проверить все статусы под guest | Оба набора полностью читаются в форме/журнале/карточке; значения сохраняются, очистка передаёт null, completed без actualDate отклоняется. Guest не получает кнопок записи; frontend/PG+demo browser |
 
 ## Основные команды
 

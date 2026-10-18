@@ -1,0 +1,132 @@
+Final review fix-wave measured evidence, 2026-10-18; base37ea190
+Node22.15.0 / native PostgreSQL17.11; Playwright1.60.0 + env Chromium151.0.7922.34
+Source fixes: I01/I02/I03. Docs M01. Verified Compose image pin M02.
+Historical f02-checks.txt and 21-query logs are unchanged; current catalog24/all11 operations.
+No main connection/migration/domain write/refresh. Writes only guarded agro_manager_test and own new restore targets.
+
+COMMAND: RED focused SQL/XML tests before production fix
+RAW: final-fix-evidence/backend-red.log
+not ok 1 - coursework covers required operations with three queries
+not ok 2 - catalog rejects omitted grouping/sorting coverage and false structural labels
+not ok 22 - HTTP CRUD Polygon extras, holes and null survive export/import into guarded empty test database
+not ok 40 - Polygon foreign JSON members are preserved without prototype mutation
+# tests 40
+# pass 36
+# fail 4
+# cancelled 0
+# skipped 0
+# duration_ms 3527.278083
+
+COMMAND: RED focused ProductionForms before production fix
+RAW: final-fix-evidence/frontend-red.log
+    TestingLibraryElementError: Unable to find a label with the text of: Фактическая дата
+Test Suites: 1 failed, 1 total
+Tests:       5 failed, 12 passed, 17 total
+
+COMMAND: GREEN same focused SQL/XML command
+RAW: final-fix-evidence/backend-green.log
+# tests 40
+# pass 40
+# fail 0
+# cancelled 0
+# skipped 0
+# duration_ms 2992.843833
+
+COMMAND: GREEN same focused ProductionForms command
+RAW: final-fix-evidence/frontend-green.log
+Test Suites: 1 passed, 1 total
+Tests:       17 passed, 17 total
+Time:        1.346 s, estimated 2 s
+
+COMMAND: New E2E matcher correction: actual PG HH:mm:ss vs initial test HH:mm
+RAW: final-fix-evidence/e2e-focused.log
+    Expected: "11:00"
+    Received: "11:00:00"
+    Expected: "11:00"
+    Received: "11:00:00"
+
+COMMAND: GREEN PG core/XML focused E2E after matcher-only correction
+RAW: final-fix-evidence/e2e-focused-green.log
+  2 passed (36.1s)
+
+COMMAND: DB_TRANSFER_MODE=native PG_BIN="$PG_BIN" npm --prefix backend test
+RAW: final-fix-evidence/backend-full.log
+# TRANSFER_PROOF {"sourceName":"agro_manager_test","targetName":"agro_restore_9430eb3052f549788bfc15ee0888504d","mode":"native","tables":17,"audit":100,"facts":40,"migrations":4,"fullRowsEqual":true,"httpCrud":true}
+# ROLLBACK_PROOF {"targetName":"agro_restore_8ca9a60be74744b4bfcc793e55ffc66f","targetCreated":true,"userTables":0}
+# shutdownMs=7
+# shutdownMs=4
+# shutdownMs=2006
+# tests 173
+# pass 173
+# fail 0
+# cancelled 0
+# skipped 0
+# duration_ms 21225.134625
+
+COMMAND: node --test scripts/startPostgresqlE2e.test.js
+RAW: final-fix-evidence/supervisor.log
+# tests 8
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# duration_ms 45.706917
+
+COMMAND: CI=true npm test -- --watchAll=false
+RAW: final-fix-evidence/frontend-full.log
+Test Suites: 17 passed, 17 total
+Tests:       109 passed, 109 total
+Time:        4.381 s, estimated 5 s
+
+COMMAND: npm run build
+RAW: final-fix-evidence/build.log
+Compiled successfully.
+  263.5 kB (+6.27 kB)  build/static/js/main.1782643a.js
+  13.81 kB             build/static/css/main.62c4b9a2.css
+
+COMMAND: npm run build:pages
+RAW: final-fix-evidence/build-pages.log
+Compiled successfully.
+  257.3 kB  build/static/js/main.204fbc98.js
+  13.81 kB  build/static/css/main.62c4b9a2.css
+
+COMMAND: AGRO_E2E_MODE=postgresql npx playwright test e2e/postgresql.spec.ts
+RAW: final-fix-evidence/postgresql-e2e.log
+  ✓  1 e2e/postgresql.spec.ts:5:5 › PostgreSQL core forms, DOCX, calendar, historical crop and persistence after owned backend restart (18.2s)
+  ✓  2 e2e/postgresql.spec.ts:44:5 › guest has read-only core and reference navigation (2.2s)
+  ✓  3 e2e/postgresql.spec.ts:48:5 › XML export and import into empty verified test DB, repeat skip, failed file preservation and DOCX regression (22.0s)
+  ✓  4 e2e/postgresql.spec.ts:118:5 › guest can export XML and sees no import controls; navigation fits desktop and mobile (3.2s)
+  ✓  5 e2e/postgresql.spec.ts:135:5 › OLAP slice pivot consolidate drilldown; correction and deletion stay stale until explicit refresh (5.2s)
+  ✓  6 e2e/postgresql.spec.ts:199:5 › guest OLAP initial state is read-only and never silently refreshes (1.7s)
+  ✓  7 e2e/postgresql.spec.ts:210:5 › saved harvest survives backend restart (3.7s)
+  7 passed (1.1m)
+
+COMMAND: AGRO_E2E_MODE=demo npx playwright test e2e/demo.spec.ts
+RAW: final-fix-evidence/demo-e2e.log
+  ✓  1 e2e/demo.spec.ts:4:5 › static demo core forms, map, calendar, historical crops and DOCX without Express (9.0s)
+  ✓  2 e2e/demo.spec.ts:42:5 › guest has read-only core and reference navigation (1.5s)
+  ✓  3 e2e/demo.spec.ts:45:5 › damaged demo storage offers exact backup and retry without resetting data or templates (1.3s)
+  ✓  4 e2e/demo.spec.ts:80:5 › first no-season state offers creation and becomes usable (1.7s)
+  ✓  5 e2e/demo.spec.ts:109:5 › mobile field form and season selector fit a 375px viewport (1.3s)
+  ✓  6 e2e/demo.spec.ts:124:5 › demo XML explains server requirement without exchange network calls and mobile link works (2.0s)
+  ✓  7 e2e/demo.spec.ts:140:5 › demo OLAP is explicitly server-only without analytics or XML requests (1.5s)
+  7 passed (19.6s)
+
+COMMAND: npm run type-check
+exit0; tsc --noEmit
+
+COMMAND: npm --prefix backend run coursework:check (guarded canonical fixture prepared separately; read-only checker)
+ok=true;24 queries; projection24,selection22,union3,intersection3,difference3,cross_join3,conditional_join3,natural_join3,rename24,grouping3,sorting6
+G01–G03 handwritten oracle: seasons each10/921.7000; field1 five/602.5000,field2 five/425.0000; crp1 six/558.0000,crp2 four/363.7000.
+remainingRestoreTargets []
+
+COMMAND: docker manifest inspect postgres:17.11
+TIMEOUT after25s. This is not proof of absence. No further tag retries.
+COMMAND: docker buildx imagetools inspect postgres@sha256:2d2b8998d31037bf721cfdf764d76ba74171b4fab3431b7f72c27c56ddbdf9e3 --format "{{json .Manifest}}"
+exit0. Raw manifest: final-fix-postgres-manifest.json; matching digest and annotations17.11/linux-arm64 verified.
+COMMAND: docker compose -f compose.db.yml config --quiet
+exit0. Both db/db-test pinned identically. Docker runtime remains BLOCKED.
+
+Existing CRA/Browserslist/NO_COLOR-FORCE_COLOR warnings retained.
+OSM/Open-Meteo providers, matching Chromium148/cross-browser, new auth/security audit, deployment/teacher/formal Word excluded.
+No new manual gstack screenshots: final changed UI covered by real PG+demo E2E and component regressions.
