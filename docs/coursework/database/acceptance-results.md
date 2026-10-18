@@ -1,14 +1,16 @@
 # PostgreSQL — результаты F02 и итогового исправления
 
-Дата: **18.10.2026**. Ветка `feat/postgresql-coursework`, базовый commit F01
+Дата текущего среза: **19.10.2026** (исторические F02/native измерения —18.10). Ветка `feat/postgresql-coursework`, базовый commit F01
 `396da51`. План утверждён18.10.2026. Реализация и техническая локальная проверка
 F02 завершены. Полное ревью выявило I01–I03; ниже приведены новые результаты
-исправления от37ea190. Контроллер выполняет отдельную проверку этой волны.
+исправления от37ea190. Отдельное независимое ревью I01–I03/M01–M02 завершено:
+**Approved**, новых Critical/Important нет. D01 выполнила Docker runtime на том же
+исходном commit `48b9531`; последующий коммит меняет только документацию/свидетельства.
 [Сценарии](acceptance-cases.md) · [консолидированный отчёт](report.md) ·
 [актуальный журнал исправлений](evidence/final-fix-checks.txt) ·
 [исторический F02](evidence/f02-checks.txt).
 
-## Актуальная проверка после I01–I03 и M01–M02
+## Native/frontend/demo после I01–I03 и M01–M02 (18.10.2026)
 
 Все результаты ниже получены после последних релевантных изменений этой волны.
 
@@ -23,7 +25,7 @@ F02 завершены. Полное ревью выявило I01–I03; ниж
 | PostgreSQL E2E | **7/7 PASS**,1.1мин; добавлены in-progress plan/actual, guest journal/calendar, null-clear и XML Polygon metadata |
 | Demo E2E | **7/7 PASS**,19.6с; те же формы/гостевой просмотр, автономно без backend |
 | `coursework:check` на canonical guarded_test после refresh | **PASS**,24запроса/11обязательных операций; grouping3/sorting6; oracle независим от SQL |
-| Compose / registry | **Config PASS**; оба service закреплены на одном проверенном digest17.11. **Docker runtime BLOCKED** |
+| Compose / registry | **Config PASS**; оба service закреплены на одном проверенном digest17.11. **Docker runtime был BLOCKED18.10; D01 PASS19.10 ниже** |
 
 Новый SQL checker отклоняет отсутствие grouping/sorting или ложные структурные
 метки. G01–G03 агрегируют посевы по сезону, полю и культуре; ручной вывод значений
@@ -45,7 +47,7 @@ RED→GREEN: focused backend36PASS/4FAIL→40PASS, формы12PASS/5FAIL→17PA
 M02: первоначальный `docker manifest inspect postgres:17.11` завершился таймаутом25с,
 что не означало отсутствия образа. Затем `docker buildx imagetools inspect` ранее
 записанного точного digest завершился exit0; [исходный manifest](evidence/final-fix-postgres-manifest.json)
-подтверждает17.11/linux-arm64. Runtime не запускался, права/диск не менялись.
+подтверждает17.11/linux-arm64. В той волне18.10 runtime не запускался; D01 ниже подтверждает запуск19.10. Права/диск не менялись.
 M01 уточняет, что C09 worker не доказывал production shutdown, а отдельный F02 его
 проверил. M03 и остальные неблокирующие minor остаются отложенными.
 
@@ -53,6 +55,32 @@ M01 уточняет, что C09 worker не доказывал production shutd
 F02 измерения, снимки main и ручная gstack-проверка: они не выдаются за новые
 прогоны после исправления. В частности, старый21-query checker проверял лишь9
 операций и не доказывал весь минимум§7; текущий24-query каталог исправляет этот пробел.
+
+## Docker D01: актуальная проверка 19.10.2026
+
+| Проверка | Результат на runtime commit48b9531 |
+|---|---|
+| Пустой собственный Compose db/db-test | **PASS**, actual17.11/linux-arm64, закреплённый digest;55434/main volume и55433/test tmpfs |
+| `DB_TRANSFER_MODE=docker DB_TRANSFER_SERVICE=db npm --prefix backend test` | **173/173 PASS**,20.712с,0fail/skip/cancel; реальные docker exec tools, constraints/concurrency/XML/OLAP/lifecycle |
+| Реальный Docker backup/restore | **PASS**,17таблиц/100audit/40facts/4registry, все строки/структура/HTTP CRUD;22pg-tool exec в daemon events |
+| Реальный truncated restore | **PASS** negative case: pg_restore exit1, новая owned цель0user tables; остальные restore exit0 |
+| `npm run test:e2e:postgresql` | **7/7 PASS**,42.4с, собственная Docker_test; Chromium151/env override |
+| Отдельный readonly `coursework:check` | **PASS**,24запроса/11операций≥3, grouping3/sorting6; canonical seed+refresh только guarded Docker_test |
+| Native main / own main / cleanup | **PASS**, native before/after точно F02main-after, own main0tables, restoreTargets[], own containers/network/volume удалены |
+
+Ресурсы созданы19.10 в00:00:06 MSK; project сохраняет суффикс дня авторизации18.10.
+DATABASE_URL/TEST_DATABASE_URL и Compose env заданы только процессам, `.env.local`
+не менялся. DB suite, PG browser и canonical подготовка выполнялись последовательно.
+Native main читалась REPEATABLE READ READ ONLY; D01 не применяла миграции/seed/refresh
+к ней. При cleanup native PostgreSQL PID2628/55432 остался прежним.
+[Команды/результаты/cleanup](evidence/d01-docker-checks.txt),
+[identity/storage](evidence/d01-docker-identity.json),
+[daemon exec](evidence/d01-docker-exec-proof.json),
+[backend173](evidence/d01-backend-full.log),
+[native before](evidence/d01-native-main-before.json)/[after](evidence/d01-native-main-after.json).
+D01 заменяет только прежний Docker BLOCKED: frontend/demo/types/build и ручные
+проверки не повторялись и сохраняют собственные даты. Внешние провайдеры,
+matching Chromium148 и отложенные minor этим не приняты.
 
 ## Среда и границы
 
@@ -116,7 +144,8 @@ Playwright1.60.0 запускался с Chromium151.0.7922.34/rev1234 чере�
    Narrow HarvestList ru-RU formatter до4знаков: focused2PASS, затем полный
    frontend/types/обе сборки/PG7иdemo7PASS. Числа API/ввод/DTO не менялись.
 
-Открытого FAIL по выполненным кейсам нет. BLOCKED-окружения не переведены в PASS.
+Открытого FAIL по выполненным кейсам нет. На момент F02 BLOCKED оставались
+Docker и внешние провайдеры; только Docker получил последующий D01 PASS19.10.
 
 ## Контроль основной БД и переноса
 
@@ -161,5 +190,6 @@ Owned manual backend/CRA и браузер остановлены. На3310/3311
 - Существуют warnings caniuse-lite, CRA devserver deprecations и
   NO_COLOR/FORCE_COLOR. Зависимости массово не обновлялись.
 
-Техническая приёмка отделена от проверки исправлений контроллером, Docker/runtime,
-внешних провайдеров и утверждения курсовой преподавателем.
+Независимое ревью исправлений завершено Approved, Docker runtime D01 PASS.
+Техническая приёмка не подтверждает внешних провайдеров, развёртывание, security audit,
+формальный Word или утверждение курсовой преподавателем.

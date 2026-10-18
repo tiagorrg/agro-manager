@@ -1,12 +1,13 @@
 # Серверная база данных Agro Manager: консолидированный отчёт
 
-Дата среза: **18 октября 2026 года**, F02 и исправления итогового ревью. План утверждён пользователем
+Дата среза: **19 октября 2026 года**, F02, исправления итогового ревью и Docker-проверка D01. План утверждён пользователем
 18.10.2026; C01–C09, X01–X03, A01–A03 и F01 реализованы и прошли поэтапное ревью.
 Этот документ сводит накопительные результаты этапов в актуальный технический
 комплект. Итоговые команды, PASS/FAIL/BLOCKED и доступные свидетельства вынесены в
 [результаты F02](acceptance-results.md), воспроизведение — в [кейсы](acceptance-cases.md).
-Общее независимое ревью выявило I01–I03; эта волна исправляет их. Контроллер
-отдельно выполняет проверку исправлений; данный отчёт не подменяет её вердикт.
+Общее независимое ревью выявило I01–I03; исправления I01–I03/M01–M02 прошли
+отдельное независимое ревью с вердиктом **Approved**, без новых Critical/Important.
+Последующая D01 проверила тот же runtime-код на commit `48b9531` в Docker.
 
 ## Цель и границы
 
@@ -23,7 +24,7 @@
 | № | Требование | Реализация и фактическая проверка |
 |---|---|---|
 | 1 | ER и реляционная модель | [ER](er-model.md), [словарь](data-dictionary.md), [нормализация](normalization.md) соответствуют001–004; диаграммы Mermaid |
-| 2 | Серверная СУБД | PostgreSQL17.11, registry/checksum, core и analytics; native проверено, Docker runtime BLOCKED |
+| 2 | Серверная СУБД | PostgreSQL17.11, registry/checksum, core и analytics; native проверено; Docker runtime D01 PASS19.10.2026 |
 | 3 | Заполнение | Явный seed:10полей,2культуры,5сезонов,50посевов,50работ,40сборов; main сохранена без reseed |
 | 4 |≥3запросов на операцию алгебры кроме деления | 24SELECT, включая grouping/sorting, независимый expected-results, [coverage](query-coverage.md); CROSS/условное/NATURAL отдельно, readonly checker проверен на canonical source и restore |
 | 5 | Процедуры и триггеры | register_harvest, межстрочные guards, аудит INSERT/UPDATE/DELETE/assignments; rollback и настоящая конкуренция |
@@ -144,18 +145,40 @@ M01 уточнил исторический C09 shutdown gap: настоящее
 проверено F02. M02 закрепил оба Compose service на одном повторно проверенном digest
 PostgreSQL17.11: [исходный manifest](evidence/final-fix-postgres-manifest.json).
 Таймаут первоначального tag inspect не означал отсутствия образа; отдельный buildx
-inspect конкретного ранее записанного digest завершился exit0. Docker runtime
-по-прежнему BLOCKED.
+inspect конкретного ранее записанного digest завершился exit0. На18.10 Docker
+runtime оставался BLOCKED; фактический D01 PASS19.10 приведён ниже.
 
 Финальные измерения после исправлений: [результаты](acceptance-results.md) и
 [журнал](evidence/final-fix-checks.txt). Они заменяют прежние количества тестов как
 актуальный срез; старые F02 raw logs/снимки main и ручные PNG не переписывались.
 В этой волне main не подключалась и миграции001–004 не менялись.
 
+## Docker D01: фактическая проверка 19.10.2026
+
+На том же runtime-коде `48b9531` запущен отдельный Compose project с PostgreSQL17.11
+linux/arm64 на закреплённом digest: собственные localhost55434/main и55433/test,
+постоянный volume у db, tmpfs у db-test. Существующие ресурсы не использовались.
+Полный backend **173/173 PASS** (20.712с) включил настоящие Docker pg_dump/pg_restore,
+сравнение17таблиц/100audit/40facts/4migration records и HTTP CRUD. Повреждённый архив
+дошёл до pg_restore, получил exit1 и оставил0user tables: atomic rollback подтверждён.
+Daemon-события фиксируют22реальных pg-tool exec. PostgreSQL browser **7/7 PASS**
+(42.4с), отдельный readonly SQL checker — **24запроса/11операций PASS**.
+
+Native main прочитана в REPEATABLE READ READ ONLY до/после и после cleanup:
+все10counts/SHA256, registry и пустой analytics точно равны F02 main-after.
+Основная Docker DB осталась пустой; все restore-цели удалены владельцами тестов.
+Собственный проект, оба контейнера, сеть и volume затем удалены; native PID2628/55432
+сохранён. `backend/.env.local` не менялся: выбор БД/Compose/браузера — process env.
+[Команды, версии и cleanup](evidence/d01-docker-checks.txt),
+[identity](evidence/d01-docker-identity.json), [exec](evidence/d01-docker-exec-proof.json),
+[полный backend log](evidence/d01-backend-full.log),
+[native до](evidence/d01-native-main-before.json)/[после](evidence/d01-native-main-after.json).
+Frontend/demo/build не повторялись: код после их отдельных PASS не менялся.
+
 ## Ограничения и передача
 
-Docker runtime остаётся BLOCKED из-за существующего root-owned Docker.raw;
-config/manifest/native PASS не доказывают запуск контейнеров. Права/диск не менялись.
+Docker BLOCKED18.10 заменён фактическим D01 PASS19.10:173backend/7browser/24SQL.
+Права/диск Docker не менялись; native/config/manifest остаются отдельными свидетельствами.
 Внешние OSM/Open-Meteo ограничены proxy; локальные формы/слои карты проверяются
 отдельно. Реальный браузер151.0.7922.34 использован через env override при
 Playwright1.60.0; ожидаемый по умолчанию Chromium148/rev1223 отсутствовал.
@@ -174,5 +197,5 @@ NO_COLOR/FORCE_COLOR предупреждения сохранены. Широк
 
 Нет нового auth/security слоя, внешнего deploy, push/merge/publication,
 утверждения преподавателем или готового Word. Общая независимая проверка ветки
-выполнена; проверка исправлений остаётся отдельным действием контроллера. Этот отчёт фиксирует реализацию и
+выполнена, исправления получили Approved. Этот отчёт фиксирует реализацию и
 проверенные технические результаты.

@@ -1,6 +1,6 @@
 # Перенос agro-manager на PostgreSQL Implementation Plan
 
-**Статус на 18.10.2026:** утверждён пользователем 18.10.2026; C01–C09, X01–X03, A01–A03 и F01 реализованы, поэтапное ревью завершено. F02 выполнил локальную итоговую приёмку (native backend170/170, frontend103/103, supervisor8/8, PostgreSQL E2E7/7, demo7/7); независимое общее ревью ветки — следующий шаг контроллера. [Фактические результаты](../../coursework/database/acceptance-results.md).
+**Статус на 19.10.2026:** утверждён пользователем 18.10.2026; C01–C09, X01–X03, A01–A03 и F01 реализованы, поэтапное ревью завершено. Исторический F0218.10 выполнил локальную итоговую приёмку (native backend170/170, frontend103/103, supervisor8/8, PostgreSQL E2E7/7, demo7/7). Общее независимое ревью и повторное ревью I01–I03/M01–M02 завершены Approved без новых Critical/Important. D01 19.10 на runtime48b9531: Docker backend173/PG7/SQL24 PASS, реальные dump/restore/rollback; собственные ресурсы удалены, native main сохранена. [Фактические результаты](../../coursework/database/acceptance-results.md).
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -55,10 +55,10 @@
 
 | Этап | План | Зависимость | Проверяемый результат |
 |---|---|---|---|
-| 1 | [Основная БД и сезонный интерфейс](2026-10-11-agro-manager-postgresql-core.md), C01–C09 | Утверждён18.10.2026 | Выполнено; native PostgreSQL, CRUD, demo и DOCX; Docker BLOCKED |
+| 1 | [Основная БД и сезонный интерфейс](2026-10-11-agro-manager-postgresql-core.md), C01–C09 | Утверждён18.10.2026 | Выполнено; native PostgreSQL, CRUD, demo и DOCX; D01 Docker PASS19.10 |
 | 2 | [XML-обмен](2026-10-11-agro-manager-postgresql-xml.md), X01–X03 | C09 | Выполнено; экспорт и атомарный повторяемый импорт через клиент |
 | 3 | [Аналитическое хранилище](2026-10-11-agro-manager-postgresql-analytics.md), A01–A03 | C09 | Выполнено; обновляемый снимок, SQL и клиент; main snapshot=null сохранён |
-| 4 | F01–F02 ниже | C09, X03, A03 | Выполнено: учебный пакет, native резервирование и локальная приёмка; Docker BLOCKED |
+| 4 | F01–F02 ниже | C09, X03, A03 | Выполнено: учебный пакет, native резервирование и локальная приёмка; D01 Docker PASS19.10 |
 
 XML и аналитика могут разрабатываться независимо после основной части, но при выбранном последовательном исполнении порядок — 1 → 2 → 3 → 4. Части не требуют отдельного изменения предметной модели: все исполняют одну утверждённую спецификацию. До C09 промежуточные коммиты не объявлять завершённым переносом.
 
@@ -92,7 +92,7 @@ XML и аналитика могут разрабатываться незави
 Контрольный тест: `test('coursework covers required operations with three queries')`; assertion `assert.ok(requiredOperations.every(name=>coverage[name].length>=3)); assert.deepEqual(actualResults,expectedResults)`.
 - [x] Запустить `npm --prefix backend test -- test/courseworkQueries.test.js`, получить FAIL до SQL-комплекта.
 - [x] Реализовать SQL-комплект и документацию: ER и реляционная схемы, нормализация, единицы, процедуры/триггеры, XML и OLAP-примеры. `NATURAL JOIN` выполнять только по явно ограниченным подзапросам, чтобы случайные одинаковые названия столбцов не меняли смысл соединения.
-- [x] Реализовать backup/restore через `pg_dump`/`pg_restore` (Docker-путь сохранён, **реальная проверка через согласованный native17 fallback; Docker runtime BLOCKED**); проверить восстановление в новый экземпляр, совпадение количества строк и агрегатов, работу CRUD после restore. Выгрузка серверной БД включает аудит; XML аудит не включает.
+- [x] Реализовать backup/restore через `pg_dump`/`pg_restore` (Docker-путь сохранён, **реальная проверка через согласованный native17 fallback; Docker runtime был BLOCKED18.10; D01 PASS19.10**); проверить восстановление в новый экземпляр, совпадение количества строк и агрегатов, работу CRUD после restore. Выгрузка серверной БД включает аудит; XML аудит не включает.
 - [x] Запустить `coursework:check` и тест, получить PASS; зафиксировать: `git add docs/coursework backend/db/coursework backend/scripts backend/test/courseworkQueries.test.js backend/package.json DOCUMENTATION.md AGENTS.md`, `git commit -m "Подготовить SQL-материалы курсовой и перенос БД"`.
 
 ### F02: Общая регрессия и передача результата
@@ -125,6 +125,6 @@ XML и аналитика могут разрабатываться незави
 
 ## 7. Передача на исполнение
 
-План утверждён 18.10.2026; выбран subagent-driven workflow с независимым ревью каждого этапа. Реализация выполнена в изолированном worktree, оригинальный checkout не изменялся. Проверки F02 зафиксированы отдельно; итоговое независимое ревью всей ветки ещё не объявляется завершённым.
+План утверждён 18.10.2026; выбран subagent-driven workflow с независимым ревью каждого этапа. Реализация выполнена в изолированном worktree, оригинальный checkout не изменялся. Проверки F02 зафиксированы отдельно; итоговое независимое ревью всей ветки и ревью исправлений завершены Approved; [D01 Docker evidence](../../coursework/database/evidence/d01-docker-checks.txt) подтверждает отдельную runtime-проверку19.10.
 
 Самопроверка плана: все 12 разделов спецификации сопоставлены задачам; пять Review Focus имеют тесты у владельцев; имена функций/DTO согласованы между частями; ссылки и Files проверены по репозиторию; незавершённых требований нет. Это проверка документов, не выполнение будущих тестов. Перед каждым коммитом задачи выполняется `git status --short`, затем `git add` только явно перечисленных в её Files изменений и указанная команда `git commit`; широкое добавление чужих изменений не допускается.

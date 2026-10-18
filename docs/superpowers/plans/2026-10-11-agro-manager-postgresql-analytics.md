@@ -1,8 +1,8 @@
 # Аналитическое хранилище agro-manager Implementation Plan
 
-**Статус на 18.10.2026:** план утверждён пользователем 18.10.2026; A01–A03 реализованы и прошли поэтапное ревью. Итоговые измерения и ограничения — [F02 acceptance-results](../../coursework/database/acceptance-results.md). Общее независимое ревью ветки выполняется контроллером отдельно; этот статус его не подменяет.
+**Статус на 19.10.2026:** план утверждён пользователем 18.10.2026; A01–A03 реализованы и прошли поэтапное ревью. Итоговые измерения и ограничения — [F02 acceptance-results](../../coursework/database/acceptance-results.md). На19.10 общее независимое ревью и ревью исправлений I01–I03/M01–M02 завершены Approved без новых Critical/Important.
 
-Чекбоксы отмечают фактически выполненные шаги; исходные команды/намерения сохранены. Разрешённое отклонение окружения: native PostgreSQL17.11 вместо недоступного Docker. Docker runtime **BLOCKED**, не PASS.
+Чекбоксы отмечают фактически выполненные шаги; исходные команды/намерения сохранены. Историческое отклонение18.10: согласованный native PostgreSQL17.11 вместо недоступного Docker. Исторический Docker BLOCKED18.10 заменён D01 PASS19.10 на runtime48b9531: backend173/PGbrowser7/SQL24, реальные Docker dump/restore/rollback. Собственные ресурсы удалены, native main сохранена; [evidence](../../coursework/database/evidence/d01-docker-checks.txt).
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 

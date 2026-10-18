@@ -1,0 +1,77 @@
+{
+  "runtimeCommit": "48b9531",
+  "dateMoscow": "2026-10-19",
+  "project": "agro-coursework-acceptance-20261018-d01a",
+  "initialInventory": {
+    "containers": 0,
+    "projects": 0,
+    "volumes": 0
+  },
+  "runtime": {
+    "dockerServer": "28.3.3",
+    "dockerClient": "28.3.3",
+    "compose": "v2.39.2-desktop.1",
+    "node": "22.15.0",
+    "playwright": "1.60.0",
+    "actualChromium": "151.0.7922.34",
+    "matchingChromium148Installed": false,
+    "postgresql": "17.11 (Debian 17.11-1.pgdg13+2)",
+    "pgDump": "17.11",
+    "pgRestore": "17.11",
+    "platform": "linux/arm64"
+  },
+  "imageDigest": "sha256:2d2b8998d31037bf721cfdf764d76ba74171b4fab3431b7f72c27c56ddbdf9e3",
+  "services": [
+    {
+      "service": "db",
+      "container": "agro-coursework-acceptance-20261018-d01a-db-1",
+      "createdUtc": "2026-10-18T21:00:06.897932626Z",
+      "healthy": true,
+      "host": "127.0.0.1",
+      "port": 55434,
+      "database": "agro_manager",
+      "userTablesBefore": 0,
+      "userTablesAfter": 0,
+      "storage": {
+        "type": "volume",
+        "name": "agro-coursework-acceptance-20261018-d01a_agro-db",
+        "destination": "/var/lib/postgresql/data"
+      }
+    },
+    {
+      "service": "db-test",
+      "container": "agro-coursework-acceptance-20261018-d01a-db-test-1",
+      "createdUtc": "2026-10-18T21:00:06.897371001Z",
+      "healthy": true,
+      "host": "127.0.0.1",
+      "port": 55433,
+      "database": "agro_manager_test",
+      "storage": {
+        "type": "tmpfs",
+        "destination": "/var/lib/postgresql/data",
+        "namedMounts": []
+      },
+      "finalFacts": 40,
+      "finalMigrations": 4,
+      "remainingRestoreTargets": []
+    }
+  ],
+  "nativeMain": {
+    "host": "127.0.0.1",
+    "port": 55432,
+    "database": "agro_manager",
+    "pidBefore": 2628,
+    "pidAfterCleanup": 2628,
+    "snapshotIsolation": "REPEATABLE READ READ ONLY",
+    "beforeAfterCleanupEqualDurableF02MainAfter": true
+  },
+  "cleanup": {
+    "completed": true,
+    "completedMoscow": "2026-10-19T00:04:45.018060+03:00",
+    "ownContainersRemaining": 0,
+    "ownVolumesRemaining": 0,
+    "ownNetworksRemaining": 0,
+    "foreignResourcesAffected": false,
+    "imageCacheMayRemain": true
+  }
+}

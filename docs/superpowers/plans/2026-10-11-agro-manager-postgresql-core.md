@@ -1,8 +1,8 @@
 # Основная БД и сезонный учёт Implementation Plan
 
-**Статус на 18.10.2026:** план утверждён пользователем 18.10.2026; C01–C09 реализованы и прошли поэтапное ревью. Итоговые измерения и ограничения — [F02 acceptance-results](../../coursework/database/acceptance-results.md). Общее независимое ревью ветки выполняется контроллером отдельно; этот статус его не подменяет.
+**Статус на 19.10.2026:** план утверждён пользователем 18.10.2026; C01–C09 реализованы и прошли поэтапное ревью. Итоговые измерения и ограничения — [F02 acceptance-results](../../coursework/database/acceptance-results.md). На19.10 общее независимое ревью и ревью исправлений I01–I03/M01–M02 завершены Approved без новых Critical/Important.
 
-Чекбоксы отмечают фактически выполненные шаги; исходные команды/намерения сохранены. Разрешённое отклонение окружения: native PostgreSQL17.11 вместо недоступного Docker. Docker runtime **BLOCKED**, не PASS.
+Чекбоксы отмечают фактически выполненные шаги; исходные команды/намерения сохранены. Историческое отклонение18.10: согласованный native PostgreSQL17.11 вместо недоступного Docker. Исторический Docker BLOCKED18.10 заменён D01 PASS19.10 на runtime48b9531: backend173/PGbrowser7/SQL24, реальные Docker dump/restore/rollback. Собственные ресурсы удалены, native main сохранена; [evidence](../../coursework/database/evidence/d01-docker-checks.txt).
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -74,7 +74,7 @@
 - [x] Написать `databaseInfrastructure.test.js`: commit сохраняет запись; exception откатывает; повтор transaction использует новый полный блок; client released; изменённый checksum выполненной миграции →ошибка; wrong TEST_DATABASE_URL →отказ до очистки; `/health/db` при недоступной БД →503.
 
 Контрольный тест: `test('transaction rolls back on exception')`; assertions: `await assert.rejects(() => db.withTransaction(async client => { await client.query('INSERT INTO tx_probe VALUES (1)'); throw new Error('rollback'); })); assert.equal((await db.query('SELECT count(*)::int AS n FROM tx_probe')).rows[0].n, 0)`. `tx_probe` создаётся только в test DB fixture.
-- [x] Запустить тест и получить FAIL до подключения; поднять разрешённое окружение. **Выполнено через согласованный native fallback17.11.** Исходная Docker-команда `docker compose -f compose.db.yml up -d --wait db db-test` остаётся BLOCKED из-за root-owned Docker.raw; диск/права не исправлялись.
+- [x] Запустить тест и получить FAIL до подключения; поднять разрешённое окружение. **Выполнено через согласованный native fallback17.11.** Исходная Docker-команда `docker compose -f compose.db.yml up -d --wait db db-test` была BLOCKED18.10 из-за root-owned Docker.raw; D01 получила PASS19.10 без ремонта диска/прав.
 - [x] Добавить `pg@8` с lockfile, SQL-runner: реестр `public.schema_migrations(version,checksum,applied_at)`, advisory lock на runner, каждая новая migration в transaction. Node22 env-file `.env.local`, `.env.example` разрешить в git точным исключением; actual `.env.local` не коммитить. Обработчики получают db через app factory; `/health` сохраняет текущий смысл, `/health/db` выполняет `SELECT 1`.
 - [x] Запустить тест и `db:migrate` дважды; PASS, без повторного исполнения миграций. Проверить штатное закрытие HTTP и pool; зафиксировать image digest PostgreSQL17 в документации окружения.
 - [x] Commit: `git add compose.db.yml backend/src/app.js backend/src/db backend/src/middleware backend/src/index.js backend/scripts backend/test/helpers backend/test/databaseInfrastructure.test.js backend/package.json backend/package-lock.json .gitignore`, добавить отслеживаемый `backend/.env.example`; `git commit -m "Подготовить PostgreSQL и тестовое окружение backend"`.

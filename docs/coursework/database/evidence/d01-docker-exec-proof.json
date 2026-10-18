@@ -1,0 +1,156 @@
+[
+  {
+    "time": 1792357234,
+    "container": "agro-coursework-acceptance-20261018-d01a-db-1",
+    "execID": "c15300ee3896784c702e45c5686eb6175b8831235761d2d5d422f66ec08584d9",
+    "command": "pg_dump --version",
+    "exitCode": "0"
+  },
+  {
+    "time": 1792357234,
+    "container": "agro-coursework-acceptance-20261018-d01a-db-1",
+    "execID": "aed966fccf2bcdc3179c9702dc5cdba079503be16ff7b90b978a9295583ebf7e",
+    "command": "pg_restore --version",
+    "exitCode": "0"
+  },
+  {
+    "time": 1792357235,
+    "container": "agro-coursework-acceptance-20261018-d01a-db-1",
+    "execID": "3c0341407b4344256f666a223052dadd7e45f3501f226f16bb52e911cf05d4c5",
+    "command": "pg_dump --format=custom --no-owner --no-privileges --no-password",
+    "exitCode": "0"
+  },
+  {
+    "time": 1792357235,
+    "container": "agro-coursework-acceptance-20261018-d01a-db-1",
+    "execID": "65b7e75a81ac8dceb9748a48c37355ed5d6f0e179440bcbf5e3105bbc3feaa40",
+    "command": "pg_dump --version",
+    "exitCode": "0"
+  },
+  {
+    "time": 1792357235,
+    "container": "agro-coursework-acceptance-20261018-d01a-db-1",
+    "execID": "90278f570743aa7ded5765a64b06d0cc9aade33f4fd426dac840721bbbaa9ea5",
+    "command": "pg_restore --version",
+    "exitCode": "0"
+  },
+  {
+    "time": 1792357235,
+    "container": "agro-coursework-acceptance-20261018-d01a-db-1",
+    "execID": "5658ad1375ae84fbf03aff9fd8851dbcfa4e71fcfaf4bcf674c1afc5a0b16e39",
+    "command": "pg_dump --version",
+    "exitCode": "0"
+  },
+  {
+    "time": 1792357235,
+    "container": "agro-coursework-acceptance-20261018-d01a-db-1",
+    "execID": "5933aaf3189faaecff7644a56820e55c99980bc7e300c87a2f027884bbbd39ab",
+    "command": "pg_restore --version",
+    "exitCode": "0"
+  },
+  {
+    "time": 1792357235,
+    "container": "agro-coursework-acceptance-20261018-d01a-db-1",
+    "execID": "2d77f15d3113817f30a06b9ef0c8c3d5e0ef2b32f48da9c03cfa1d8fedf9523e",
+    "command": "pg_restore --list",
+    "exitCode": "0"
+  },
+  {
+    "time": 1792357235,
+    "container": "agro-coursework-acceptance-20261018-d01a-db-1",
+    "execID": "f222efb4e12097a2466411c6158a98fd4ffd50d0331c52ac91caa2eae702fb4b",
+    "command": "pg_restore --dbname agro_restore_5280daae2e714949bbb755db782f82b4 --single-transaction --exit-on-error --no-owner --no-privileges --no-password",
+    "exitCode": "0"
+  },
+  {
+    "time": 1792357236,
+    "container": "agro-coursework-acceptance-20261018-d01a-db-1",
+    "execID": "f7efb38cb06a2fe470f058522547ff607dc00fde9607b252ebe472e46401c24e",
+    "command": "pg_dump --version",
+    "exitCode": "0"
+  },
+  {
+    "time": 1792357236,
+    "container": "agro-coursework-acceptance-20261018-d01a-db-1",
+    "execID": "a42574ae207e5ced9bb94957ad9bb0aef0554208da2647d02b3b3712ad64dab1",
+    "command": "pg_restore --version",
+    "exitCode": "0"
+  },
+  {
+    "time": 1792357236,
+    "container": "agro-coursework-acceptance-20261018-d01a-db-1",
+    "execID": "213c06b5f86684917661a4ecbe7958092b7c1b7311789ad6af9b68473c95ec9e",
+    "command": "pg_restore --list",
+    "exitCode": "0"
+  },
+  {
+    "time": 1792357236,
+    "container": "agro-coursework-acceptance-20261018-d01a-db-1",
+    "execID": "c7b56276766ab0306689a650dbe26f87d81b6743bccf116b952f326ac853bbe2",
+    "command": "pg_restore --dbname agro_restore_f75de956880942398f6e0078e21f43fe --single-transaction --exit-on-error --no-owner --no-privileges --no-password",
+    "exitCode": "1"
+  },
+  {
+    "time": 1792357236,
+    "container": "agro-coursework-acceptance-20261018-d01a-db-1",
+    "execID": "3291a7e9f6c8ad045ca942c6d08bb3219ec8f4102d35e58ca3a051b326dfaa01",
+    "command": "pg_dump --version",
+    "exitCode": "0"
+  },
+  {
+    "time": 1792357237,
+    "container": "agro-coursework-acceptance-20261018-d01a-db-1",
+    "execID": "61a8a6ff0f204eeea72b85a6845554dd8afe0d481eb7eb301c0e4150cacafa91",
+    "command": "pg_restore --version",
+    "exitCode": "0"
+  },
+  {
+    "time": 1792357237,
+    "container": "agro-coursework-acceptance-20261018-d01a-db-1",
+    "execID": "af22bcaf3acdd3cf513750d89948dc020bbc6335a95c25cc94f05e46474795fd",
+    "command": "pg_dump --version",
+    "exitCode": "0"
+  },
+  {
+    "time": 1792357237,
+    "container": "agro-coursework-acceptance-20261018-d01a-db-1",
+    "execID": "25c81264bb30d5305fb9a939362e818c29651065e02e6f699b8a88c1bb74671d",
+    "command": "pg_restore --version",
+    "exitCode": "0"
+  },
+  {
+    "time": 1792357237,
+    "container": "agro-coursework-acceptance-20261018-d01a-db-1",
+    "execID": "b1eb795943c1e25a9f11f7cc1d5fb2fc9a0532e176abc6531663fc2fcdd6c5b7",
+    "command": "pg_dump --format=custom --no-owner --no-privileges --no-password",
+    "exitCode": "0"
+  },
+  {
+    "time": 1792357237,
+    "container": "agro-coursework-acceptance-20261018-d01a-db-1",
+    "execID": "f595ae0f064ae60caac816cade094233a9196382a4f3b04ffd1b99df09281f5b",
+    "command": "pg_dump --version",
+    "exitCode": "0"
+  },
+  {
+    "time": 1792357237,
+    "container": "agro-coursework-acceptance-20261018-d01a-db-1",
+    "execID": "3fb2ab5e30650466f3534ef56705fe7a237f06157c21c941f81c6236700bed9a",
+    "command": "pg_restore --version",
+    "exitCode": "0"
+  },
+  {
+    "time": 1792357238,
+    "container": "agro-coursework-acceptance-20261018-d01a-db-1",
+    "execID": "74eb858591b63f7e8a8abdcb5a92274709bf610e79b0dca7e298474c7c3cc5f1",
+    "command": "pg_restore --list",
+    "exitCode": "0"
+  },
+  {
+    "time": 1792357238,
+    "container": "agro-coursework-acceptance-20261018-d01a-db-1",
+    "execID": "a4f13f7c1c0f8b306dc56381471a60b1e6311ed9d36a020023301867ef700305",
+    "command": "pg_restore --dbname agro_restore_0ae0ce866d0c4078b3e06a3332a90ef6 --single-transaction --exit-on-error --no-owner --no-privileges --no-password",
+    "exitCode": "0"
+  }
+]

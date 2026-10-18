@@ -1,0 +1,91 @@
+D01 Docker acceptance — 19 October 2026 Europe/Moscow
+Runtime source: feat/postgresql-coursework, HEAD48b9531.
+Independent whole-branch review and scoped I01-I03/M01-M02 re-review: Approved,
+no new Critical/Important. This evidence commit changes docs/evidence only.
+
+Initial Docker inventory: no containers/projects/volumes. Existing native17.11
+PID2628 on127.0.0.1:55432 preserved; own55433/55434 and3310/3311 free.
+Own project agro-coursework-acceptance-20261018-d01a created19Oct00:00:06 MSK;
+name retains18Oct authorization suffix. Both services actual17.11/linux-arm64,
+healthy, pinned digest; db named volume/db-test tmpfs. See identity JSON.
+Node22.15.0; Docker28.3.3; Compose2.39.2-desktop.1;
+Playwright1.60.0, actual Chromium151.0.7922.34 env override.
+
+ACTUAL EXECUTION (sequential; all exit0 except intentional archive negative case):
+1. docker compose -f compose.db.yml up -d --wait db db-test
+   Process-local DB_PORT=55434,TEST_DB_PORT=55433,
+   COMPOSE_PROJECT_NAME=agro-coursework-acceptance-20261018-d01a.
+2. DB_TRANSFER_MODE=docker DB_TRANSFER_SERVICE=db npm --prefix backend test
+   Full173/173PASS,0fail/skip/cancel,duration20711.925709ms.
+   Process DATABASE_URL points own agro_manager localhost55434;
+   TEST_DATABASE_URL points own agro_manager_test localhost55433.
+   Existing .env.local not edited. Nested docker compose inherits own project/env.
+3. npm run test:e2e:postgresql
+   7/7PASS,42.4s; same own DATABASE_URL/TEST_DATABASE_URL and env-only
+   AGRO_E2E_CHROMIUM_PATH installed151; no tracked local executable path.
+4. Explicit canonical preparation only in own guarded Docker_test: existing helper
+   verifies URL + current_database(), migrates test schemas, seedLegacy(manifest)
+   SERIALIZABLE, refreshAnalytics. Then npm --prefix backend run coursework:check
+   with COURSEWORK_DATABASE_URL=TEST_DATABASE_URL, REPEATABLE READ READ ONLY.
+   ok=true,24queries,all11required operations>=3; grouping3/sorting6.
+   The checker itself never resets/seeds/refreshes or rewrites oracle.
+
+TRANSFER_PROOF from full backend (unabridged d01-backend-full.log):
+sourceName=agro_manager_test,target=agro_restore_5280daae2e714949bbb755db782f82b4,
+mode=docker,tables17,audit100,facts40,migrations4,fullRowsEqual=true,httpCrud=true.
+Complete schema/rows/aggregates/audit/registry equal. Real pg_dump custom and
+pg_restore --single-transaction --exit-on-error used Docker exec db service;
+host.docker.internal retains published target55433. Actual22pg tool exec events
+and exit codes: d01-docker-exec-proof.json (daemon events, no env/credentials).
+Truncated target agro_restore_f75de956880942398f6e0078e21f43fe:
+actual pg_restore exit1,targetCreated=true,userTables0 (atomic rollback).
+CLI target agro_restore_0ae0ce866d0c4078b3e06a3332a90ef6 successful.
+Existing targets rejected; all newly owned targets removed, remainingTargets[].
+Production lifecycle controls shutdown6/8ms,incomplete headers2006ms.
+
+NATIVE MAIN PRESERVATION:
+Single REPEATABLE READ READ ONLY snapshots before/after all runtime writes and
+after cleanup match committed f02-main-after.json exactly: all10core/audit ordered
+JSON SHA256/counts; all4migration versions/checksums/applied_at; analytics0facts/
+0runs/null timestamp. d01-native-main-before.json and d01-native-main-after.json.
+No native migration/reset/reseed/domain write/restore/refresh. Own Docker main
+remained0core/analytics/public tables; test final40facts/4migrations.
+
+REPRODUCTION:
+Use Node22 and set process-local DATABASE_URL/TEST_DATABASE_URL to newly created,
+owned services matching DB_PORT/TEST_DB_PORT (dedicated agro_manager_test only).
+Set COMPOSE_PROJECT_NAME to a fresh owned project, DB_TRANSFER_MODE=docker and
+DB_TRANSFER_SERVICE=db; ensure ports free and never reuse foreign resources.
+Run real commands1-3 above sequentially; AGRO_E2E_CHROMIUM_PATH is optional when
+the normal Playwright browser is installed. For standalone canonical SQL proof,
+existing test/courseworkQueries.test.js prepares guarded canonical fixture and
+verifies real transfer; run that focused test then COURSEWORK_DATABASE_URL set
+to TEST_DATABASE_URL npm --prefix backend run coursework:check. These are reusable
+commands; no dependency on ignored one-off evidence wrappers. Do not seed/reset
+main to match the canonical oracle. Credentials belong only in local environment.
+
+CLEANUP ACTUALLY EXECUTED (authorized parent follow-up, exit0):
+env DB_PORT=55434 TEST_DB_PORT=55433 COMPOSE_PROJECT_NAME=agro-coursework-acceptance-20261018-d01a docker compose -f compose.db.yml down --volumes
+ Container agro-coursework-acceptance-20261018-d01a-db-1  Stopping
+ Container agro-coursework-acceptance-20261018-d01a-db-test-1  Stopping
+ Container agro-coursework-acceptance-20261018-d01a-db-1  Stopped
+ Container agro-coursework-acceptance-20261018-d01a-db-1  Removing
+ Container agro-coursework-acceptance-20261018-d01a-db-1  Removed
+ Container agro-coursework-acceptance-20261018-d01a-db-test-1  Stopped
+ Container agro-coursework-acceptance-20261018-d01a-db-test-1  Removing
+ Container agro-coursework-acceptance-20261018-d01a-db-test-1  Removed
+ Network agro-coursework-acceptance-20261018-d01a_default  Removing
+ Volume agro-coursework-acceptance-20261018-d01a_agro-db  Removing
+ Volume agro-coursework-acceptance-20261018-d01a_agro-db  Removed
+ Network agro-coursework-acceptance-20261018-d01a_default  Removed
+
+Post-cleanup label inventories: own containers0,volumes0,networks0.
+Native PID2628/listener55432 unchanged and fresh read-only F02 comparison PASS.
+No foreign cleanup, global prune, remove-orphans, sudo/chown/Docker.raw action.
+Image cache may remain. No deployment/push/merge/publication.
+
+Historical Docker BLOCKED18Oct is superseded only by actual D01PASS19Oct.
+Native/frontend/demo/build/type/supervisor and manual F02 evidence retain dates;
+they were not rerun for unchanged source. No external OSM/Open-Meteo acceptance,
+matching Chromium148/cross-browser certification, new security audit, teacher
+approval or formal Word claim. Existing C03/A03/F01/M03 minor limits unchanged.

@@ -1241,8 +1241,10 @@ npm --prefix backend start
 
 Проверено 18.10.2026: нативная PostgreSQL **17.11** на `127.0.0.1:55432`,
 реальные SQL/HTTP-тесты и `docker compose config --quiet`.
-Запуск контейнеров не проверен: Docker Desktop не смог открыть существующий
-`Docker.raw`, принадлежащий root. Права файла не менялись.
+На18.10 запуск контейнеров был BLOCKED: Docker Desktop не смог открыть
+существующий root-owned `Docker.raw`; права не менялись. Это исторический статус.
+D01 19.10 подтвердила actual Docker runtime17.11: backend173/PG7/SQL24 PASS,
+подробности и cleanup ниже.
 Registry-проверка `docker buildx imagetools inspect postgres:17` без daemon
 вернула PostgreSQL 17.11 и image-index digest
 `sha256:2d2b8998d31037bf721cfdf764d76ba74171b4fab3431b7f72c27c56ddbdf9e3`.
@@ -1914,8 +1916,8 @@ F01 native integration проверяет полный перенос17табл�
 таблиц; existing empty/populated target отказаны до записи. SQL checker проходит
 и на источнике, и после restore. Источник — guarded agro_manager_test;
 тестовые новые цели удаляются только после подтверждённого создания ими.
-Docker execution BLOCKED из-за существующего root-owned Docker.raw; native17
-PASS не подтверждает Docker. F02 ниже фиксирует основную004, неизменность core/audit и полную локальную регрессию; main refresh не выполнялся.
+Docker execution был BLOCKED18.10; D01 19.10 отдельно получила actual Docker PASS. Native17
+PASS сам по себе не подтверждает Docker. F02 ниже фиксирует основную004, неизменность core/audit и полную локальную регрессию; main refresh не выполнялся.
 
 
 ## F02: итоговая проверка и завершение backend
@@ -1924,7 +1926,8 @@ PASS не подтверждает Docker. F02 ниже фиксирует ос�
 [фактические результаты](docs/coursework/database/acceptance-results.md),
 [консолидированный отчёт курсовой](docs/coursework/database/report.md).
 Планы утверждены18.10.2026; техническая приёмка не означает принятие текста
-преподавателем, готовый формальный DOCX или завершённое независимое ревью ветки.
+преподавателем, готовый формальный DOCX, security audit или внешнее развёртывание.
+Независимое общее ревью и отдельное ревью исправлений завершены Approved.
 
 `backend/src/index.js` при SIGINT/SIGTERM прекращает приём новых соединений,
 даёт HTTP-запросам2секунды и затем закрывает оставшиеся connections. Завершение
@@ -1943,7 +1946,7 @@ F02-контрольный browser case сохраняет583.2т/120.5га че
 `PG_BIN`; suite включает реальный dump/restore. Supervisor проверяется отдельно:
 `node --test scripts/startPostgresqlE2e.test.js`. Не запускать DB suite одновременно
 с PostgreSQL E2E. Пользовательский Chromium задаётся исключительно env override.
-Docker runtime и внешние OSM/Open-Meteo не включаются в локальный PostgreSQL PASS.
+Native и Docker проверены отдельно; внешние OSM/Open-Meteo остаются вне локального PASS.
 
 ### Итоговое исправление после полного ревью
 
@@ -1956,3 +1959,26 @@ XML сохраняет весь Polygon JSON, принятый HTTP CRUD (bbox, 
 редактор очищает actual через null, actualDate обязателен лишь для «Выполнено».
 Совместимая календарная проекция не менялась. Актуальные результаты —
 [итоговая приёмка](docs/coursework/database/acceptance-results.md).
+
+
+### D01: фактическая Docker-проверка 19.10.2026
+
+На неизменном runtime commit `48b9531` подняты собственные Compose db/db-test
+(PostgreSQL17.11/linux-arm64, закреплённый digest выше; localhost55434/55433).
+Подтверждены здоровые сервисы, постоянный db volume и db-test tmpfs. Процессам
+заданы DATABASE_URL/TEST_DATABASE_URL и COMPOSE_PROJECT_NAME; `.env.local` не менялся.
+Full backend173/173 (20.712с) реально выполнил docker exec pg_dump/pg_restore:
+17таблиц/100audit/40facts/4migrations/полная структура/строки/HTTP CRUD.
+Truncated archive дошёл до pg_restore exit1 и оставил0user tables (atomic rollback).
+Daemon events фиксируют22pg-tool exec. PG browser7/7 (42.4с), отдельный readonly
+coursework checker24запроса/11операций PASS. Native main before/after/после cleanup
+точно равна F02 main-after (registry,10counts/SHA256, пустой analytics), без записи.
+Own main осталась пустой; restore-цели и затем только own project/containers/network/
+volume удалены; native PID2628/55432 сохранён. Docker image cache может остаться.
+[Команды, версии и cleanup](docs/coursework/database/evidence/d01-docker-checks.txt),
+[identity](docs/coursework/database/evidence/d01-docker-identity.json),
+[exec proof](docs/coursework/database/evidence/d01-docker-exec-proof.json).
+Исправления I01–I03/M01–M02 прошли отдельное независимое ревью Approved без новых
+Critical/Important. Frontend/demo/build не повторялись: код после их PASS не менялся.
+Matching Chromium148, внешние провайдеры и отложенные minor остаются прежними
+ограничениями; нет утверждения о deployment/security/преподавателе/формальном Word.

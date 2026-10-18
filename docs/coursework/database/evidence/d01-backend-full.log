@@ -1,0 +1,1059 @@
+D01 own Docker runtime {"mode":"backend","node":"v22.15.0","project":"agro-coursework-acceptance-20261018-d01a","mainPort":"55434","testPort":"55433","transferMode":"docker","transferService":"db"}
+
+> agro-manager-backend@1.0.0 test
+> node scripts/runTests.js
+
+TAP version 13
+# Subtest: cube yield is weighted by harvested area
+ok 1 - cube yield is weighted by harvested area
+  ---
+  duration_ms: 57.665875
+  type: 'test'
+  ...
+# Subtest: field to crop to farm consolidation, slices, drilldown and pivot cells agree
+ok 2 - field to crop to farm consolidation, slices, drilldown and pivot cells agree
+  ---
+  duration_ms: 49.079708
+  type: 'test'
+  ...
+# Subtest: multiple harvests of one planting remain separate and roll up once each
+ok 3 - multiple harvests of one planting remain separate and roll up once each
+  ---
+  duration_ms: 40.396833
+  type: 'test'
+  ...
+# Subtest: calendar date and year-month differ from explicit winter season; date filters inclusive
+ok 4 - calendar date and year-month differ from explicit winter season; date filters inclusive
+  ---
+  duration_ms: 34.32575
+  type: 'test'
+  ...
+# Subtest: recorded zero mass has zero yield, while missing facts have no synthetic row
+ok 5 - recorded zero mass has zero yield, while missing facts have no synthetic row
+  ---
+  duration_ms: 43.064292
+  type: 'test'
+  ...
+# Subtest: uninitialized and completed empty snapshots have distinct metadata and empty rows
+ok 6 - uninitialized and completed empty snapshots have distinct metadata and empty rows
+  ---
+  duration_ms: 37.381708
+  type: 'test'
+  ...
+# Subtest: unknown dimensions resolve against snapshot catalogs, not mutable core or fact presence
+ok 7 - unknown dimensions resolve against snapshot catalogs, not mutable core or fact presence
+  ---
+  duration_ms: 41.17475
+  type: 'test'
+  ...
+# Subtest: strict grouping, filter types, calendar dates and intervals are rejected before SQL
+ok 8 - strict grouping, filter types, calendar dates and intervals are rejected before SQL
+  ---
+  duration_ms: 24.622542
+  type: 'test'
+  ...
+# Subtest: ID values are bound parameters, including quotes and SQL-shaped text
+ok 9 - ID values are bound parameters, including quotes and SQL-shaped text
+  ---
+  duration_ms: 40.671333
+  type: 'test'
+  ...
+# Subtest: cube/facts match canonical core totals at refresh, and remain stale until next refresh
+ok 10 - cube/facts match canonical core totals at refresh, and remain stale until next refresh
+  ---
+  duration_ms: 137.897792
+  type: 'test'
+  ...
+# Subtest: cube metadata and rows share one read-only repeatable-read snapshot
+ok 11 - cube metadata and rows share one read-only repeatable-read snapshot
+  ---
+  duration_ms: 44.755667
+  type: 'test'
+  ...
+# Subtest: facts metadata and rows share one read-only repeatable-read snapshot
+ok 12 - facts metadata and rows share one read-only repeatable-read snapshot
+  ---
+  duration_ms: 45.457584
+  type: 'test'
+  ...
+# Subtest: HTTP status, refresh, cube and facts expose success and strict 400/404 errors
+ok 13 - HTTP status, refresh, cube and facts expose success and strict 400/404 errors
+  ---
+  duration_ms: 220.308292
+  type: 'test'
+  ...
+# Subtest: HTTP refresh running returns 409 using a real advisory lock
+ok 14 - HTTP refresh running returns 409 using a real advisory lock
+  ---
+  duration_ms: 38.202708
+  type: 'test'
+  ...
+# Subtest: HTTP all analytics endpoints return sanitized 503 when DB is unavailable
+ok 15 - HTTP all analytics endpoints return sanitized 503 when DB is unavailable
+  ---
+  duration_ms: 37.177792
+  type: 'test'
+  ...
+# Subtest: canonical seed produces 40 facts with exact source IDs and dimensions; repeat replaces without duplicates
+ok 16 - canonical seed produces 40 facts with exact source IDs and dimensions; repeat replaces without duplicates
+  ---
+  duration_ms: 164.793459
+  type: 'test'
+  ...
+# Subtest: two harvests of one planting stay separate, with explicit winter season and real calendar dates
+ok 17 - two harvests of one planting stay separate, with explicit winter season and real calendar dates
+  ---
+  duration_ms: 132.70175
+  type: 'test'
+  ...
+# Subtest: corrections and source deletes appear only after explicit refresh, including dimension deletion
+ok 18 - corrections and source deletes appear only after explicit refresh, including dimension deletion
+  ---
+  duration_ms: 179.071209
+  type: 'test'
+  ...
+# Subtest: failed refresh keeps old facts and metadata
+ok 19 - failed refresh keeps old facts and metadata
+  ---
+  duration_ms: 136.878333
+  type: 'test'
+  ...
+# Subtest: error after writing completion metadata rolls back the new run and snapshot together
+ok 20 - error after writing completion metadata rolls back the new run and snapshot together
+  ---
+  duration_ms: 132.08125
+  type: 'test'
+  ...
+# Subtest: empty successful refresh records zero totals while an uninitialized snapshot has no run
+ok 21 - empty successful refresh records zero totals while an uninitialized snapshot has no run
+  ---
+  duration_ms: 32.122833
+  type: 'test'
+  ...
+# Subtest: concurrent refresh fails fast with 409 while one refresh owns the transaction lock
+ok 22 - concurrent refresh fails fast with 409 while one refresh owns the transaction lock
+  ---
+  duration_ms: 125.656541
+  type: 'test'
+  ...
+# Subtest: old repeatable-read reader keeps complete old snapshot during replacement and after commit
+ok 23 - old repeatable-read reader keeps complete old snapshot during replacement and after commit
+  ---
+  duration_ms: 156.174167
+  type: 'test'
+  ...
+# Subtest: source changes during dimension loading cannot mix versions in one refresh
+ok 24 - source changes during dimension loading cannot mix versions in one refresh
+  ---
+  duration_ms: 128.982709
+  type: 'test'
+  ...
+# Subtest: completedAt is recorded at end of loading and uses the same transaction client
+ok 25 - completedAt is recorded at end of loading and uses the same transaction client
+  ---
+  duration_ms: 160.951292
+  type: 'test'
+  ...
+# Subtest: snapshot schema rejects invalid finite measures and orphan dimensions
+ok 26 - snapshot schema rejects invalid finite measures and orphan dimensions
+  ---
+  duration_ms: 161.778125
+  type: 'test'
+  ...
+# Subtest: core contains exactly ten normalized tables and fixed operation type codes
+ok 27 - core contains exactly ten normalized tables and fixed operation type codes
+  ---
+  duration_ms: 41.90075
+  type: 'test'
+  ...
+# Subtest: a field has at most one crop per season
+ok 28 - a field has at most one crop per season
+  ---
+  duration_ms: 25.841875
+  type: 'test'
+  ...
+# Subtest: all missing dependent foreign keys are rejected
+ok 29 - all missing dependent foreign keys are rejected
+  ---
+  duration_ms: 73.267125
+  type: 'test'
+  ...
+# Subtest: deletion restricts history, cascades only assignments and preserves audit
+ok 30 - deletion restricts history, cascades only assignments and preserves audit
+  ---
+  duration_ms: 61.202583
+  type: 'test'
+  ...
+# Subtest: local checks reject invalid numeric/date/time/status data and preserve null unique values
+ok 31 - local checks reject invalid numeric/date/time/status data and preserve null unique values
+  ---
+  duration_ms: 90.271
+  type: 'test'
+  ...
+# Subtest: DATE serializes as the same YYYY-MM-DD in UTC and Europe/Moscow
+ok 32 - DATE serializes as the same YYYY-MM-DD in UTC and Europe/Moscow
+  ---
+  duration_ms: 119.843833
+  type: 'test'
+  ...
+# Subtest: safe reset removes core and analytics before rebuilding the migrations
+ok 33 - safe reset removes core and analytics before rebuilding the migrations
+  ---
+  duration_ms: 53.957667
+  type: 'test'
+  ...
+# Subtest: planting cannot exceed field; parent links immutable; history forbids crop changes
+ok 34 - planting cannot exceed field; parent links immutable; history forbids crop changes
+  ---
+  duration_ms: 72.751375
+  type: 'test'
+  ...
+# Subtest: aggregate area guards direct insert/update/delete and planting/field shrink
+ok 35 - aggregate area guards direct insert/update/delete and planting/field shrink
+  ---
+  duration_ms: 61.862958
+  type: 'test'
+  ...
+# Subtest: explicit overlapping cross-year seasons allow multiple plantings per field
+ok 36 - explicit overlapping cross-year seasons allow multiple plantings per field
+  ---
+  duration_ms: 36.002375
+  type: 'test'
+  ...
+# Subtest: operation dates, completion and operation history constrain season and crop
+ok 37 - operation dates, completion and operation history constrain season and crop
+  ---
+  duration_ms: 55.253583
+  type: 'test'
+  ...
+# Subtest: procedure is atomic, allows zero mass and weighted yield is 30 centners/ha
+ok 38 - procedure is atomic, allows zero mass and weighted yield is 30 centners/ha
+  ---
+  duration_ms: 57.803
+  type: 'test'
+  ...
+# Subtest: concurrent harvests cannot exceed planted area
+ok 39 - concurrent harvests cannot exceed planted area
+  ---
+  duration_ms: 35.139708
+  type: 'test'
+  ...
+# Subtest: repeatable-read snapshots cannot bypass the aggregate guard
+ok 40 - repeatable-read snapshots cannot bypass the aggregate guard
+  ---
+  duration_ms: 34.043542
+  type: 'test'
+  ...
+# Subtest: serializable application retries still reject the second oversized harvest
+ok 41 - serializable application retries still reject the second oversized harvest
+  ---
+  duration_ms: 34.628416
+  type: 'test'
+  ...
+# Subtest: harvest versus planting shrink remains valid for direct SQL
+ok 42 - harvest versus planting shrink remains valid for direct SQL
+  ---
+  duration_ms: 1031.802084
+  type: 'test'
+  ...
+# Subtest: harvest update and delete serialize with concurrent aggregate writes
+ok 43 - harvest update and delete serialize with concurrent aggregate writes
+  ---
+  duration_ms: 52.885583
+  type: 'test'
+  ...
+# Subtest: season shrink versus harvest and field shrink versus planting cannot race past guards
+ok 44 - season shrink versus harvest and field shrink versus planting cannot race past guards
+  ---
+  duration_ms: 45.316
+  type: 'test'
+  ...
+# Subtest: concurrent crop change and new history cannot create mismatched planting context
+ok 45 - concurrent crop change and new history cannot create mismatched planting context
+  ---
+  duration_ms: 1037.43325
+  type: 'test'
+  ...
+# Subtest: coursework covers required operations with three queries
+ok 46 - coursework covers required operations with three queries
+  ---
+  duration_ms: 217.666375
+  type: 'test'
+  ...
+# Subtest: catalog rejects omitted grouping/sorting coverage and false structural labels
+ok 47 - catalog rejects omitted grouping/sorting coverage and false structural labels
+  ---
+  duration_ms: 1.115
+  type: 'test'
+  ...
+# Subtest: transfer rejects ambiguous URLs and never invokes a shell or exposes credentials in argv
+ok 48 - transfer rejects ambiguous URLs and never invokes a shell or exposes credentials in argv
+  ---
+  duration_ms: 0.750375
+  type: 'test'
+  ...
+# TRANSFER_PROOF {"sourceName":"agro_manager_test","targetName":"agro_restore_5280daae2e714949bbb755db782f82b4","mode":"docker","tables":17,"audit":100,"facts":40,"migrations":4,"fullRowsEqual":true,"httpCrud":true}
+# Subtest: backup and real restore retain complete rows, schema, nonempty audit, analytics, registry, aggregates and HTTP CRUD
+ok 49 - backup and real restore retain complete rows, schema, nonempty audit, analytics, registry, aggregates and HTTP CRUD
+  ---
+  duration_ms: 1738.996708
+  type: 'test'
+  ...
+# Subtest: restore rejects source, active, invalid and preexisting populated/empty targets before changing them
+ok 50 - restore rejects source, active, invalid and preexisting populated/empty targets before changing them
+  ---
+  duration_ms: 66.003833
+  type: 'test'
+  ...
+# ROLLBACK_PROOF {"targetName":"agro_restore_f75de956880942398f6e0078e21f43fe","targetCreated":true,"userTables":0}
+# Subtest: truncated archive rolls back actual pg_restore writes in the newly owned target
+ok 51 - truncated archive rolls back actual pg_restore writes in the newly owned target
+  ---
+  duration_ms: 553.100916
+  type: 'test'
+  ...
+# Subtest: CLI rejects unsupported overwrite flags and missing archives without creating a target; transfer commands work
+ok 52 - CLI rejects unsupported overwrite flags and missing archives without creating a target; transfer commands work
+  ---
+  duration_ms: 1471.019042
+  type: 'test'
+  ...
+# Subtest: transaction commits its result
+ok 53 - transaction commits its result
+  ---
+  duration_ms: 40.114542
+  type: 'test'
+  ...
+# Subtest: transaction rolls back on exception
+ok 54 - transaction rolls back on exception
+  ---
+  duration_ms: 24.488625
+  type: 'test'
+  ...
+# Subtest: transaction retries the entire block for 40001
+ok 55 - transaction retries the entire block for 40001
+  ---
+  duration_ms: 28.211334
+  type: 'test'
+  ...
+# Subtest: transaction retries the entire block for 40P01
+ok 56 - transaction retries the entire block for 40P01
+  ---
+  duration_ms: 28.983125
+  type: 'test'
+  ...
+# Subtest: transaction stops after three attempts and releases the client
+ok 57 - transaction stops after three attempts and releases the client
+  ---
+  duration_ms: 26.916834
+  type: 'test'
+  ...
+# Subtest: transaction does not retry other SQL errors
+ok 58 - transaction does not retry other SQL errors
+  ---
+  duration_ms: 25.661584
+  type: 'test'
+  ...
+# Subtest: transaction supports read only snapshots and rejects unsafe isolation
+ok 59 - transaction supports read only snapshots and rejects unsafe isolation
+  ---
+  duration_ms: 24.335542
+  type: 'test'
+  ...
+# Subtest: migration runner is idempotent and rejects changed checksums
+ok 60 - migration runner is idempotent and rejects changed checksums
+  ---
+  duration_ms: 35.038084
+  type: 'test'
+  ...
+# Subtest: failed migrations roll back their SQL and registry row
+ok 61 - failed migrations roll back their SQL and registry row
+  ---
+  duration_ms: 31.904792
+  type: 'test'
+  ...
+# Subtest: wrong TEST_DATABASE_URL is rejected before any cleanup
+ok 62 - wrong TEST_DATABASE_URL is rejected before any cleanup
+  ---
+  duration_ms: 26.730917
+  type: 'test'
+  ...
+# Subtest: health endpoints use the injected database and HTTP closes
+ok 63 - health endpoints use the injected database and HTTP closes
+  ---
+  duration_ms: 119.545708
+  type: 'test'
+  ...
+# Subtest: /health/db returns 503 when PostgreSQL is unavailable
+ok 64 - /health/db returns 503 when PostgreSQL is unavailable
+  ---
+  duration_ms: 36.783875
+  type: 'test'
+  ...
+# Subtest: idle PostgreSQL failures log only a safe error code
+ok 65 - idle PostgreSQL failures log only a safe error code
+  ---
+  duration_ms: 37.950958
+  type: 'test'
+  ...
+# Subtest: DOCX registry uses selected season without equipment duplicates
+ok 66 - DOCX registry uses selected season without equipment duplicates
+  ---
+  duration_ms: 48.311125
+  type: 'test'
+  ...
+# Subtest: DOCX single preserves tokens with full sorted equipment and historical crop
+ok 67 - DOCX single preserves tokens with full sorted equipment and historical crop
+  ---
+  duration_ms: 35.541125
+  type: 'test'
+  ...
+# Subtest: DOCX registry combines field, date and season filters
+ok 68 - DOCX registry combines field, date and season filters
+  ---
+  duration_ms: 39.553167
+  type: 'test'
+  ...
+# Subtest: HTTP DOCX generation awaits DB data, preserves headers and leaves template storage usable
+ok 69 - HTTP DOCX generation awaits DB data, preserves headers and leaves template storage usable
+  ---
+  duration_ms: 180.711709
+  type: 'test'
+  ...
+# Subtest: HTTP DOCX generation uses safe shared database error mapping
+ok 70 - HTTP DOCX generation uses safe shared database error mapping
+  ---
+  duration_ms: 34.367125
+  type: 'test'
+  ...
+# Subtest: registry document catalog exposes enterprise and signer tokens
+ok 71 - registry document catalog exposes enterprise and signer tokens
+  ---
+  duration_ms: 42.718875
+  type: 'test'
+  ...
+# Subtest: registry document data includes enterprise and responsible employees
+ok 72 - registry document data includes enterprise and responsible employees
+  ---
+  duration_ms: 34.464458
+  type: 'test'
+  ...
+# Subtest: harvest registration returns persisted DTO and computed yield
+ok 73 - harvest registration returns persisted DTO and computed yield
+  ---
+  duration_ms: 142.051791
+  type: 'test'
+  ...
+# Subtest: harvest CRUD partial updates preserve omissions, explicit quality null clears and planting stays immutable
+ok 74 - harvest CRUD partial updates preserve omissions, explicit quality null clears and planting stays immutable
+  ---
+  duration_ms: 75.667833
+  type: 'test'
+  ...
+# Subtest: changing a harvest planting to an absent ID is an immutable-link 422
+ok 75 - changing a harvest planting to an absent ID is an immutable-link 422
+  ---
+  duration_ms: 39.415375
+  type: 'test'
+  ...
+# Subtest: harvest numeric DTO validation and SQL area date FK rules never partially write
+ok 76 - harvest numeric DTO validation and SQL area date FK rules never partially write
+  ---
+  duration_ms: 54.289709
+  type: 'test'
+  ...
+# Subtest: harvest lists isolate seasons, sort ties by ID and share field detail DTO
+ok 77 - harvest lists isolate seasons, sort ties by ID and share field detail DTO
+  ---
+  duration_ms: 45.084208
+  type: 'test'
+  ...
+# Subtest: XML harvest uses exact procedure on caller client with exact decimal/date values and no nested transaction
+ok 78 - XML harvest uses exact procedure on caller client with exact decimal/date values and no nested transaction
+  ---
+  duration_ms: 27.034417
+  type: 'test'
+  ...
+# Subtest: two concurrent registrations cannot exceed area and failed registration leaves no row
+ok 79 - two concurrent registrations cannot exceed area and failed registration leaves no row
+  ---
+  duration_ms: 35.110209
+  type: 'test'
+  ...
+# Subtest: harvest persists across app restart and unavailable database returns 503
+ok 80 - harvest persists across app restart and unavailable database returns 503
+  ---
+  duration_ms: 33.890083
+  type: 'test'
+  ...
+# Subtest: without seasons harvest list is empty with no array fallback
+ok 81 - without seasons harvest list is empty with no array fallback
+  ---
+  duration_ms: 28.052875
+  type: 'test'
+  ...
+# Subtest: legacy seed preserves mass units
+ok 82 - legacy seed preserves mass units
+  ---
+  duration_ms: 149.635917
+  type: 'test'
+  ...
+# Subtest: seed preserves canonical backend IDs and exact counts independently from demo
+ok 83 - seed preserves canonical backend IDs and exact counts independently from demo
+  ---
+  duration_ms: 133.709208
+  type: 'test'
+  ...
+# Subtest: manifest explicitly reconstructs every area/date and preserves in-progress status and overlaps
+ok 84 - manifest explicitly reconstructs every area/date and preserves in-progress status and overlaps
+  ---
+  duration_ms: 138.2655
+  type: 'test'
+  ...
+# Subtest: repeat seed refuses nonempty domain data without deleting or overwriting it
+ok 85 - repeat seed refuses nonempty domain data without deleting or overwriting it
+  ---
+  duration_ms: 131.970542
+  type: 'test'
+  ...
+# Subtest: invalid manifest mapping or units fails with a report and leaves database empty
+ok 86 - invalid manifest mapping or units fails with a report and leaves database empty
+  ---
+  duration_ms: 35.608417
+  type: 'test'
+  ...
+# Subtest: seed refuses partially populated independent catalogs or surviving audit
+ok 87 - seed refuses partially populated independent catalogs or surviving audit
+  ---
+  duration_ms: 43.244208
+  type: 'test'
+  ...
+# Subtest: a late SQL failure rolls back the entire seed transaction
+ok 88 - a late SQL failure rolls back the entire seed transaction
+  ---
+  duration_ms: 127.998
+  type: 'test'
+  ...
+# Subtest: operation insert and update retain complete planting context and equipment snapshots
+ok 89 - operation insert and update retain complete planting context and equipment snapshots
+  ---
+  duration_ms: 72.708542
+  type: 'test'
+  ...
+# Subtest: assignment-only insert update delete produce before/after full equipment lists
+ok 90 - assignment-only insert update delete produce before/after full equipment lists
+  ---
+  duration_ms: 51.586375
+  type: 'test'
+  ...
+# Subtest: delete snapshot precedes cascading assignments and no phantom updates follow
+ok 91 - delete snapshot precedes cascading assignments and no phantom updates follow
+  ---
+  duration_ms: 44.773667
+  type: 'test'
+  ...
+# Subtest: rollback removes operation and assignment audit events atomically
+ok 92 - rollback removes operation and assignment audit events atomically
+  ---
+  duration_ms: 47.217167
+  type: 'test'
+  ...
+# Subtest: ON CONFLICT DO NOTHING leaves no assignment audit for skipped duplicate rows
+ok 93 - ON CONFLICT DO NOTHING leaves no assignment audit for skipped duplicate rows
+  ---
+  duration_ms: 51.884542
+  type: 'test'
+  ...
+# Subtest: moving an assignment records both affected operation snapshots
+ok 94 - moving an assignment records both affected operation snapshots
+  ---
+  duration_ms: 61.407167
+  type: 'test'
+  ...
+# Subtest: concurrent assignments serialize full snapshots at READ COMMITTED
+ok 95 - concurrent assignments serialize full snapshots at READ COMMITTED
+  ---
+  duration_ms: 125.085833
+  type: 'test'
+  ...
+# Subtest: completion requires actual date
+ok 96 - completion requires actual date
+  ---
+  duration_ms: 275.867583
+  type: 'test'
+  ...
+# Subtest: legacy POST resolves only exact default planting and never creates a planting
+ok 97 - legacy POST resolves only exact default planting and never creates a planting
+  ---
+  duration_ms: 86.426667
+  type: 'test'
+  ...
+# Subtest: projection chooses an entire actual or planned set and reschedule only changes plan
+ok 98 - projection chooses an entire actual or planned set and reschedule only changes plan
+  ---
+  duration_ms: 96.856292
+  type: 'test'
+  ...
+# Subtest: assignments are sorted, singular only for one, partial omissions preserve values and deletes retain audit
+ok 99 - assignments are sorted, singular only for one, partial omissions preserve values and deletes retain audit
+  ---
+  duration_ms: 94.902291
+  type: 'test'
+  ...
+# Subtest: invalid assignments rollback operation changes and audit atomically
+ok 100 - invalid assignments rollback operation changes and audit atomically
+  ---
+  duration_ms: 68.174708
+  type: 'test'
+  ...
+# Subtest: DTO validation, SQL rules, nullable reopen and missing records return stable errors
+ok 101 - DTO validation, SQL rules, nullable reopen and missing records return stable errors
+  ---
+  duration_ms: 107.398459
+  type: 'test'
+  ...
+# Subtest: season lists use latest season, stable ties, filters and explicit missing errors
+ok 102 - season lists use latest season, stable ties, filters and explicit missing errors
+  ---
+  duration_ms: 65.797709
+  type: 'test'
+  ...
+# Subtest: operation persists across sequential app instances and DB outage is 503
+ok 103 - operation persists across sequential app instances and DB outage is 503
+  ---
+  duration_ms: 56.443375
+  type: 'test'
+  ...
+# Subtest: XML operation methods use caller transaction and ID and stored camelCase projection
+ok 104 - XML operation methods use caller transaction and ID and stored camelCase projection
+  ---
+  duration_ms: 39.695125
+  type: 'test'
+  ...
+# Subtest: concurrent assignment replacements remain complete and serialize with audit
+ok 105 - concurrent assignment replacements remain complete and serialize with audit
+  ---
+  duration_ms: 59.75225
+  type: 'test'
+  ...
+# Subtest: serialization retry repeats the whole operation and assignment callback without duplicate audit
+ok 106 - serialization retry repeats the whole operation and assignment callback without duplicate audit
+  ---
+  duration_ms: 38.949125
+  type: 'test'
+  ...
+# Subtest: without seasons operations list is empty rather than falling back to legacy arrays
+ok 107 - without seasons operations list is empty rather than falling back to legacy arrays
+  ---
+  duration_ms: 45.179583
+  type: 'test'
+  ...
+# Subtest: planting CRUD uses persisted numeric DTO and immutable parent links
+ok 108 - planting CRUD uses persisted numeric DTO and immutable parent links
+  ---
+  duration_ms: 175.587916
+  type: 'test'
+  ...
+# Subtest: season default latest date and id tie, explicit selection and no leakage
+ok 109 - season default latest date and id tie, explicit selection and no leakage
+  ---
+  duration_ms: 77.915583
+  type: 'test'
+  ...
+# Subtest: SQL unique FK and cross-row guards return 409 and 422 without partial changes
+ok 110 - SQL unique FK and cross-row guards return 409 and 422 without partial changes
+  ---
+  duration_ms: 77.854833
+  type: 'test'
+  ...
+# Subtest: no seasons means empty planting and seasonal field lists
+ok 111 - no seasons means empty planting and seasonal field lists
+  ---
+  duration_ms: 37.556625
+  type: 'test'
+  ...
+# Subtest: fields CRUD persists through a new HTTP app
+ok 112 - fields CRUD persists through a new HTTP app
+  ---
+  duration_ms: 202.242042
+  type: 'test'
+  ...
+# Subtest: crops CRUD persists through a new HTTP app
+ok 113 - crops CRUD persists through a new HTTP app
+  ---
+  duration_ms: 54.320083
+  type: 'test'
+  ...
+# Subtest: seasons CRUD persists through a new HTTP app
+ok 114 - seasons CRUD persists through a new HTTP app
+  ---
+  duration_ms: 52.023209
+  type: 'test'
+  ...
+# Subtest: equipment CRUD persists through a new HTTP app
+ok 115 - equipment CRUD persists through a new HTTP app
+  ---
+  duration_ms: 45.812125
+  type: 'test'
+  ...
+# Subtest: unplanted field has null crop
+ok 116 - unplanted field has null crop
+  ---
+  duration_ms: 36.56225
+  type: 'test'
+  ...
+# Subtest: fixed operation-type catalogue has four existing codes
+ok 117 - fixed operation-type catalogue has four existing codes
+  ---
+  duration_ms: 32.142792
+  type: 'test'
+  ...
+# Subtest: malformed DTOs and JSON return standard 400 errors
+ok 118 - malformed DTOs and JSON return standard 400 errors
+  ---
+  duration_ms: 40.23475
+  type: 'test'
+  ...
+# Subtest: unique conflicts and local SQL rules have documented statuses
+ok 119 - unique conflicts and local SQL rules have documented statuses
+  ---
+  duration_ms: 39.959375
+  type: 'test'
+  ...
+# Subtest: new services share transaction clients and XML methods never nest transactions
+ok 120 - new services share transaction clients and XML methods never nest transactions
+  ---
+  duration_ms: 46.274208
+  type: 'test'
+  ...
+# Subtest: exhausted transaction conflicts, unavailable database and unexpected errors are safe
+ok 121 - exhausted transaction conflicts, unavailable database and unexpected errors are safe
+  ---
+  duration_ms: 59.671459
+  type: 'test'
+  ...
+# Subtest: field write DTO is selected inside its single SERIALIZABLE transaction
+ok 122 - field write DTO is selected inside its single SERIALIZABLE transaction
+  ---
+  duration_ms: 48.906958
+  type: 'test'
+  ...
+# Subtest: HTTP write retries real 40001 three times then returns 409
+ok 123 - HTTP write retries real 40001 three times then returns 409
+  ---
+  duration_ms: 38.63825
+  type: 'test'
+  ...
+# Subtest: HTTP write retries real 40P01 three times then returns 409
+ok 124 - HTTP write retries real 40P01 three times then returns 409
+  ---
+  duration_ms: 39.960959
+  type: 'test'
+  ...
+# Subtest: season resolver returns the documented camelCase ISO Season
+ok 125 - season resolver returns the documented camelCase ISO Season
+  ---
+  duration_ms: 62.46475
+  type: 'test'
+  ...
+# Subtest: unknown DTO keys and PostgreSQL-incompatible dates are rejected as 400
+ok 126 - unknown DTO keys and PostgreSQL-incompatible dates are rejected as 400
+  ---
+  duration_ms: 44.0275
+  type: 'test'
+  ...
+# Subtest: stored XML values retain all four decimal places beyond JS precision
+ok 127 - stored XML values retain all four decimal places beyond JS precision
+  ---
+  duration_ms: 34.077459
+  type: 'test'
+  ...
+# Subtest: rounded NUMERIC overflow is a 400 DTO error and area boundaries stay finite
+ok 128 - rounded NUMERIC overflow is a 400 DTO error and area boundaries stay finite
+  ---
+  duration_ms: 51.07975
+  type: 'test'
+  ...
+# Subtest: dashboard uses selected planting, physical area, completed status and bounded history
+ok 129 - dashboard uses selected planting, physical area, completed status and bounded history
+  ---
+  duration_ms: 186.951875
+  type: 'test'
+  ...
+# Subtest: reports use historical crop and weighted yield across partial harvests
+ok 130 - reports use historical crop and weighted yield across partial harvests
+  ---
+  duration_ms: 74.261333
+  type: 'test'
+  ...
+# Subtest: recommendations only selected season; historical seasons have no upcoming or no-plan nudges
+ok 131 - recommendations only selected season; historical seasons have no upcoming or no-plan nudges
+  ---
+  duration_ms: 47.10125
+  type: 'test'
+  ...
+# Subtest: missing explicit seasons and malformed filters fail consistently
+ok 132 - missing explicit seasons and malformed filters fail consistently
+  ---
+  duration_ms: 56.321625
+  type: 'test'
+  ...
+# Subtest: empty dataset and recorded zero are distinguished without NaN
+ok 133 - empty dataset and recorded zero are distinguished without NaN
+  ---
+  duration_ms: 66.838583
+  type: 'test'
+  ...
+# Subtest: consumer uses one readonly repeatable snapshot even when underlying rows change mid-read
+ok 134 - consumer uses one readonly repeatable snapshot even when underlying rows change mid-read
+  ---
+  duration_ms: 57.797416
+  type: 'test'
+  ...
+# Subtest: cross-year harvest history is grouped by season end, and previous zero gives null trend
+ok 135 - cross-year harvest history is grouped by season end, and previous zero gives null trend
+  ---
+  duration_ms: 54.060625
+  type: 'test'
+  ...
+# Subtest: Moscow calendar day, planned overdue and actual start date determine recommendations
+ok 136 - Moscow calendar day, planned overdue and actual start date determine recommendations
+  ---
+  duration_ms: 49.746041
+  type: 'test'
+  ...
+# Subtest: consumer database outage returns safe 503 without legacy fallback
+ok 137 - consumer database outage returns safe 503 without legacy fallback
+  ---
+  duration_ms: 52.19575
+  type: 'test'
+  ...
+# Subtest: production SIGTERM closes completed keepalive /health and releases its port
+ok 138 - production SIGTERM closes completed keepalive /health and releases its port
+  ---
+  duration_ms: 163.76075
+  type: 'test'
+  ...
+# shutdownMs=6
+# Subtest: production SIGTERM closes completed keepalive /health/db and releases its port
+ok 139 - production SIGTERM closes completed keepalive /health/db and releases its port
+  ---
+  duration_ms: 170.357125
+  type: 'test'
+  ...
+# shutdownMs=8
+# Subtest: production SIGTERM bounds unfinished HTTP headers while the client stays open
+ok 140 - production SIGTERM bounds unfinished HTTP headers while the client stays open
+  ---
+  duration_ms: 2195.600959
+  type: 'test'
+  ...
+# shutdownMs=2006
+# Subtest: source snapshot roundtrip into empty target preserves stored rows, references and weighted totals
+ok 141 - source snapshot roundtrip into empty target preserves stored rows, references and weighted totals
+  ---
+  duration_ms: 151.528
+  type: 'test'
+  ...
+# Subtest: same physical values skip irrespective of JSON key order; decimals, nulls and text stay exact
+ok 142 - same physical values skip irrespective of JSON key order; decimals, nulls and text stay exact
+  ---
+  duration_ms: 49.670958
+  type: 'test'
+  ...
+# Subtest: same ID different values rejects updates, including operation type stored names
+ok 143 - same ID different values rejects updates, including operation type stored names
+  ---
+  duration_ms: 65.248584
+  type: 'test'
+  ...
+# Subtest: natural keys conflict with database and within the file, with nullable keys allowed
+ok 144 - natural keys conflict with database and within the file, with nullable keys allowed
+  ---
+  duration_ms: 71.611875
+  type: 'test'
+  ...
+# Subtest: each independent business key conflicts within an otherwise empty target
+ok 145 - each independent business key conflicts within an otherwise empty target
+  ---
+  duration_ms: 43.498
+  type: 'test'
+  ...
+# Subtest: fixed catalog compares arbitrary stored names and can restore only a known absent code
+ok 146 - fixed catalog compares arbitrary stored names and can restore only a known absent code
+  ---
+  duration_ms: 62.964291
+  type: 'test'
+  ...
+# Subtest: file plus database references, cumulative areas and dates are checked inside transaction
+ok 147 - file plus database references, cumulative areas and dates are checked inside transaction
+  ---
+  duration_ms: 114.87225
+  type: 'test'
+  ...
+# Subtest: assignments have pair identity and can add to existing operations without replacing others
+ok 148 - assignments have pair identity and can add to existing operations without replacing others
+  ---
+  duration_ms: 74.642542
+  type: 'test'
+  ...
+# Subtest: failed import leaves database unchanged
+ok 149 - failed import leaves database unchanged
+  ---
+  duration_ms: 38.114209
+  type: 'test'
+  ...
+# Subtest: late SQL failure rolls back inserted operation, earlier assignment and their automatic audit
+ok 150 - late SQL failure rolls back inserted operation, earlier assignment and their automatic audit
+  ---
+  duration_ms: 46.190125
+  type: 'test'
+  ...
+# Subtest: export keeps one readonly repeatable snapshot during concurrent source update
+ok 151 - export keeps one readonly repeatable snapshot during concurrent source update
+  ---
+  duration_ms: 48.932417
+  type: 'test'
+  ...
+# Subtest: concurrent XML import and ordinary harvest retry whole callback and cannot exceed planting area
+ok 152 - concurrent XML import and ordinary harvest retry whole callback and cannot exceed planting area
+  ---
+  duration_ms: 41.640333
+  type: 'test'
+  ...
+# Subtest: HTTP uses XML attachment, strict raw UTF-8, exact media type guard and size limit
+ok 153 - HTTP uses XML attachment, strict raw UTF-8, exact media type guard and size limit
+  ---
+  duration_ms: 212.464667
+  type: 'test'
+  ...
+# Subtest: HTTP exhausted serialization retries return one 409 response and leave no writes or audit
+ok 154 - HTTP exhausted serialization retries return one 409 response and leave no writes or audit
+  ---
+  duration_ms: 72.878333
+  type: 'test'
+  ...
+# Subtest: HTTP CRUD Polygon extras, holes and null survive export/import into guarded empty test database
+ok 155 - HTTP CRUD Polygon extras, holes and null survive export/import into guarded empty test database
+  ---
+  duration_ms: 85.463583
+  type: 'test'
+  ...
+# Subtest: XML roundtrip preserves Cyrillic and reserved characters
+ok 156 - XML roundtrip preserves Cyrillic and reserved characters
+  ---
+  duration_ms: 8.405125
+  type: 'test'
+  ...
+# Subtest: empty collections and partial datasets may reference existing DB rows
+ok 157 - empty collections and partial datasets may reference existing DB rows
+  ---
+  duration_ms: 1.347916
+  type: 'test'
+  ...
+# Subtest: exact maximum decimal values and nullable values are preserved
+ok 158 - exact maximum decimal values and nullable values are preserved
+  ---
+  duration_ms: 0.368792
+  type: 'test'
+  ...
+# Subtest: text and identifier whitespace roundtrip survives XML line normalization
+ok 159 - text and identifier whitespace roundtrip survives XML line normalization
+  ---
+  duration_ms: 0.640083
+  type: 'test'
+  ...
+# Subtest: malformed XML, entities, and unsupported declarations are format errors
+ok 160 - malformed XML, entities, and unsupported declarations are format errors
+  ---
+  duration_ms: 0.715292
+  type: 'test'
+  ...
+# Subtest: DTD and external entities never fetch their system URL
+ok 161 - DTD and external entities never fetch their system URL
+  ---
+  duration_ms: 35.128
+  type: 'test'
+  ...
+# Subtest: pure parser/validator loads no database or network clients
+ok 162 - pure parser/validator loads no database or network clients
+  ---
+  duration_ms: 70.707625
+  type: 'test'
+  ...
+# Subtest: unknown structure, attributes, missing or repeated collections are semantic errors
+ok 163 - unknown structure, attributes, missing or repeated collections are semantic errors
+  ---
+  duration_ms: 4.109875
+  type: 'test'
+  ...
+# Subtest: invalid lexical numbers, dates, TIME and GeoJSON are dataset errors
+ok 164 - invalid lexical numbers, dates, TIME and GeoJSON are dataset errors
+  ---
+  duration_ms: 4.40775
+  type: 'test'
+  ...
+# Subtest: validator produces located issues for duplicate IDs and assignment identities
+ok 165 - validator produces located issues for duplicate IDs and assignment identities
+  ---
+  duration_ms: 0.896375
+  type: 'test'
+  ...
+# Subtest: validator rejects derived/API fields and noncanonical operation types
+ok 166 - validator rejects derived/API fields and noncanonical operation types
+  ---
+  duration_ms: 0.516833
+  type: 'test'
+  ...
+# Subtest: local area/date/status invariants use exact arithmetic
+ok 167 - local area/date/status invariants use exact arithmetic
+  ---
+  duration_ms: 0.463709
+  type: 'test'
+  ...
+# Subtest: size, depth and total record limits reject before retaining unbounded data
+ok 168 - size, depth and total record limits reject before retaining unbounded data
+  ---
+  duration_ms: 58.092083
+  type: 'test'
+  ...
+# Subtest: stored catalog names pass through for X02 conflict comparison
+ok 169 - stored catalog names pass through for X02 conflict comparison
+  ---
+  duration_ms: 0.377792
+  type: 'test'
+  ...
+# Subtest: limits allow the boundary and count records across collections
+ok 170 - limits allow the boundary and count records across collections
+  ---
+  duration_ms: 188.124625
+  type: 'test'
+  ...
+# Subtest: XML character validation prevents emitting invalid XML from dataset strings
+ok 171 - XML character validation prevents emitting invalid XML from dataset strings
+  ---
+  duration_ms: 0.378916
+  type: 'test'
+  ...
+# Subtest: business key collisions are deferred to X02 transaction conflict handling
+ok 172 - business key collisions are deferred to X02 transaction conflict handling
+  ---
+  duration_ms: 0.399958
+  type: 'test'
+  ...
+# Subtest: Polygon foreign JSON members are preserved without prototype mutation
+ok 173 - Polygon foreign JSON members are preserved without prototype mutation
+  ---
+  duration_ms: 0.255375
+  type: 'test'
+  ...
+1..173
+# tests 173
+# suites 0
+# pass 173
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 20711.925709
+D01 exit 0

@@ -13,7 +13,7 @@ React/Express приложение. Сотрудники, склад, финан
 - [Нормализация](normalization.md): зависимости и обоснование 3НФ.
 - [Покрытие запросов](query-coverage.md): 24 исполняемых запроса (включая группировку и сортировку), независимые контрольные значения.
 - [Накопительный отчёт](report.md): восемь требований методических указаний и границы доказательств.
-- [Итоговые сценарии](acceptance-cases.md) и [результаты F02](acceptance-results.md): native DB/API/browser/demo отдельно, ограничения Docker/внешних сервисов.
+- [Итоговые сценарии](acceptance-cases.md) и [результаты F02](acceptance-results.md): native DB/API/browser/demo отдельно, D01 Docker PASS19.10 и ограничения внешних сервисов.
 - [Приёмка основного приложения](core-acceptance.md): локальные browser-сценарии предыдущих этапов.
 
 Исходники: `backend/db/migrations/001_core.sql`…`004_analytics.sql`,
@@ -156,10 +156,15 @@ PG_BIN=/absolute/path/to/postgresql17/bin npm --prefix backend run db:restore --
 - Полный dump не копирует кластерные роли/tablespaces и папку uploads/templates;
   перенос DOCX-файлов и смена подключения приложения — отдельные действия.
 
-F01 локально проверен native PostgreSQL17.11. Docker execution **BLOCKED**:
-существующий root-owned Docker.raw не позволяет запустить Docker Desktop;
-ремонт не выполнялся. Аргументы Docker-пути проверены, runtime Docker этим не
-подтверждается. Основная БД не обновлялась/не переинициализировалась в F01.
+F01 проверен native PostgreSQL17.11 на18.10. Docker тогда оставался BLOCKED.
+D01 **19.10.2026 PASS** на том же runtime commit48b9531: собственный pinned17.11
+Compose, full backend173/173 с реальным Docker dump/restore и atomic rollback,
+PostgreSQL browser7/7, readonly SQL24. db использовал volume, db-test — tmpfs.
+Собственный project/containers/network/volume после проверки удалены; native main
+до/после точно совпадает с F02 hashes/counts, main seed/refresh не выполнялся.
+Независимое ревью исправлений завершено Approved. Права/диск Docker и `.env.local`
+не менялись. [Доказательства/команды](evidence/d01-docker-checks.txt).
+Основная БД не обновлялась/не переинициализировалась в F01.
 GitHub Pages хранит свои данные локально и не подтверждает серверный backup/restore.
 
 Опции custom archive, no-owner/no-privileges и single-transaction сверены с
