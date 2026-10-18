@@ -31,7 +31,7 @@ test('legacy seed preserves mass units', async () => {
 
 test('seed preserves canonical backend IDs and exact counts independently from demo', async () => {
   const result = await seed();
-  assert.deepEqual(result.counts, { fields:10,crops:2,seasons:5,plantings:50,operationTypes:4,equipment:7,operations:50,operationEquipment:50,harvests:40,operationAudit:0 });
+  assert.deepEqual(result.counts, { fields:10,crops:2,seasons:5,plantings:50,operationTypes:4,equipment:7,operations:50,operationEquipment:50,harvests:40,operationAudit:100 });
   for (const [table, source] of [['fields',fields],['crops',crops],['equipment',equipment],['harvests',harvests],['operations',operations]]) {
     assert.deepEqual((await db.query(`SELECT id FROM core.${table} ORDER BY id`)).rows.map((r)=>r.id), source.map((r)=>r.id).sort());
   }
@@ -104,7 +104,7 @@ test('a late SQL failure rolls back the entire seed transaction', async () => {
     BEGIN IF NEW.id='h2' THEN RAISE EXCEPTION 'seed probe failure'; END IF; RETURN NEW; END $$;
     CREATE TRIGGER reject_seed_probe BEFORE INSERT ON core.harvests FOR EACH ROW EXECUTE FUNCTION core.reject_seed_probe()`);
   await assert.rejects(()=>seed(), { code:'P0001' });
-  for (const table of ['fields','crops','seasons','plantings','equipment','operations','operation_equipment','harvests']) {
+  for (const table of ['fields','crops','seasons','plantings','equipment','operations','operation_equipment','harvests','operation_audit']) {
     assert.equal((await db.query(`SELECT count(*)::int AS n FROM core.${table}`)).rows[0].n,0);
   }
 });

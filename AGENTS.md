@@ -31,7 +31,7 @@
 - Frontend: React 19, TypeScript 5, React Router 7, Zustand 5, Tailwind CSS 3, Leaflet
 - Backend: Node.js + Express 5, CommonJS
 - Данные: in-memory файлы в `backend/src/data`
-- PostgreSQL 17: инфраструктура `backend/src/db`, миграции `backend/db/migrations`; C02 создаёт десять таблиц `core` и явный legacy seed; HTTP-обработчики пока читают in-memory до этапа C04.
+- PostgreSQL 17: инфраструктура `backend/src/db`, миграции `backend/db/migrations`; C02 создаёт десять таблиц `core` и явный legacy seed, C03 добавляет SQL-правила и аудит; HTTP-обработчики пока читают in-memory до этапа C04.
 - Backend запускается на Node.js 22; `createApp({ db })` не открывает HTTP-порт, подключение доступно обработчикам через `app.locals.db`. `src/index.js` управляет сервером и закрытием pool.
 - Сборка: Create React App
 - Документы: MVP-модуль `/documents` с DOCX-шаблонами, генерацией через `docxtemplater` и хранением файлов в `uploads/templates`
@@ -45,6 +45,8 @@
 - `db:seed` требует пустые предметные таблицы (фиксированный `core.operation_types` не учитывается), сохраняет backend IDs/тонны и отказывает при повторе без удаления данных. Manifest — `backend/db/seeds/legacy-manifest.json`; demo-набор независим.
 - `createDatabase` возвращает SQL `date` как `YYYY-MM-DD` через per-pool parser; `numeric` остаётся точной строкой `pg`.
 - SQL runner `db:migrate` использует advisory lock, SHA-256 и `public.schema_migrations`; каждая новая миграция выполняется в своей транзакции. Выполненные SQL-файлы не изменять.
+- C03: `core.register_harvest(text,text,date,numeric,numeric,text)` не делает COMMIT; guards защищают площади/даты/историю даже при прямом SQL. Дочерние записи создают MVCC-версии родителей в порядке сезон → поле → посев без изменения значений; новые технические столбцы не добавлены. Предметные записи сервисов — SERIALIZABLE; при прямых конкурирующих командах допустим безопасный отказ 40001/40P01.
+- Аудит операций содержит SQL-события и полные снимки контекста/техники, включая assignment-only изменения. После C03 новый seed создаёт 100 событий, существующая история задним числом не создаётся. Не отключать triggers для seed/XML и не считать audit идентификацией пользователя.
 - Транзакции используют один checked-out client. `db.withTransaction(fn, { isolation, retries })` повторяет весь callback только при `40001`/`40P01`, максимум три попытки; callback не должен иметь внешних side effects.
 - `src/shared/demo/` — статический demo-слой для GitHub Pages. Он должен повторять формы ответов Express API и хранить изменяемые данные в `localStorage`.
 - GitHub Pages workflow ставит зависимости через `npm ci --legacy-peer-deps`, потому что CRA `react-scripts@5` имеет peer-конфликт с TypeScript 5.

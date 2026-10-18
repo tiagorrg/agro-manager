@@ -56,7 +56,9 @@ test('deletion restricts history, cascades only assignments and preserves audit'
   }
   await db.query("DELETE FROM core.operations WHERE id='o'");
   assert.equal((await db.query('SELECT count(*)::int AS n FROM core.operation_equipment')).rows[0].n, 0);
-  assert.equal((await db.query('SELECT count(*)::int AS n FROM core.operation_audit')).rows[0].n, 1);
+  // C03 adds INSERT, assignment UPDATE and DELETE beside the retained manual row.
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM core.operation_audit')).rows[0].n, 4);
+  assert.equal((await db.query("SELECT count(*)::int AS n FROM core.operation_audit WHERE id='a'")).rows[0].n, 1);
 });
 
 test('local checks reject invalid numeric/date/time/status data and preserve null unique values', async () => {
