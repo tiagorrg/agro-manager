@@ -10,6 +10,7 @@ import CalendarPage from "../pages/Calendar";
 import ReportsPage from "../pages/Reports";
 import FieldsPage from "../pages/Fields";
 import OperationsPage from "../pages/Operations";
+import DataExchangePage from "../pages/DataExchange";
 import DocumentsPage from "../pages/Documents";
 
 import ReferenceDataPage from "../pages/ReferenceData";
@@ -90,6 +91,7 @@ export default function Router() {
           </ProtectedRoute>
         }
       />
+      <Route path="/data-exchange" element={<ProtectedRoute><DataExchangePage /></ProtectedRoute>} />
       <Route path="/reference-data" element={<ProtectedRoute><ReferenceDataPage /></ProtectedRoute>} />
       <Route
         path="/documents"

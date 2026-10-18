@@ -12,6 +12,7 @@ const NAV_LINKS = [
   { to: "/calendar",   label: "Календарь"  },
   { to: "/operations", label: "Журнал"     },
   { to: "/documents",  label: "Документы"  },
+  { to: "/data-exchange", label: "XML-обмен" },
   { to: "/reports",    label: "Отчёты"    },
   { to: "/reference-data", label: "Справочники" },
 ];
@@ -61,7 +62,7 @@ export default function Navbar() {
   return (
     <header className="bg-white border-b border-gray-200 sticky top-0 z-[1000]">
       <nav
-        className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center gap-4 lg:gap-8"
+        className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center gap-4"
         aria-label="Основная навигация"
       >
         {/* Логотип */}
@@ -82,7 +83,7 @@ export default function Navbar() {
                 to={to}
                 className={({ isActive }) =>
                   [
-                    "px-3 py-1.5 rounded-md text-sm font-medium transition-colors relative",
+                    "px-2 py-1.5 whitespace-nowrap rounded-md text-sm font-medium transition-colors relative",
                     isActive
                       ? "bg-green-primary text-white"
                       : "text-gray-600 hover:bg-gray-100",

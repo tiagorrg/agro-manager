@@ -115,3 +115,19 @@ test("mobile field form and season selector fit a 375px viewport", async ({
     ),
   ).toBeTruthy();
 });
+
+test("demo XML explains server requirement without exchange network calls and mobile link works", async ({page}) => {
+  await login(page);
+  const requests:string[] = [];
+  page.on('request',r => {if (/data-exchange|localhost:3310|localhost:3001/.test(r.url())) requests.push(r.url());});
+  await nav(page,'XML-обмен');
+  await expect(page.getByTestId('xml-server-required')).toContainText('при подключённом сервере PostgreSQL');
+  await expect(page.getByRole('button',{name:'Скачать XML',exact:true})).toHaveCount(0);
+  await expect(page.getByLabel('Файл XML')).toHaveCount(0);
+  await page.setViewportSize({width:375,height:812});
+  await page.getByRole('button',{name:'Открыть меню',exact:true}).click();
+  await page.getByRole('complementary',{name:'Мобильное меню'}).getByRole('link',{name:'XML-обмен',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Обмен данными XML'})).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+  expect(requests).toEqual([]);
+});

@@ -1,5 +1,6 @@
 import { test, expect } from "playwright/test";
-import { coreFlow, guestCheck, nav } from "./coreFlow";
+import { coreFlow, guestCheck, nav, login, documentCheck } from "./coreFlow";
+import { readFile } from "node:fs/promises";
 import { restartOwnedBackend } from "../scripts/startPostgresqlE2e";
 test("PostgreSQL core forms, DOCX, calendar, historical crop and persistence after owned backend restart", async ({
   page,
@@ -42,4 +43,88 @@ test("PostgreSQL core forms, DOCX, calendar, historical crop and persistence aft
 });
 test("guest has read-only core and reference navigation", async ({ page }) => {
   await guestCheck(page);
+});
+
+test("XML export and import into empty verified test DB, repeat skip, failed file preservation and DOCX regression", async ({page}) => {
+  process.loadEnvFile('backend/.env.local');
+  const {resetTestDatabase,closeTestDatabase} = require('../backend/test/helpers/testDatabase');
+  // Own fixture: this scenario also runs independently with --grep XML.
+  try {
+    const db = await resetTestDatabase();
+    const {seedLegacy} = require('../backend/src/db/legacySeed');
+    const manifest = require('../backend/db/seeds/legacy-manifest.json');
+    await db.withTransaction((client:unknown) => seedLegacy(client,manifest), {isolation:'SERIALIZABLE'});
+  } finally {await closeTestDatabase();}
+  await coreFlow(page);
+  await nav(page, "XML-обмен");
+  const special = await page.request.post('http://localhost:3310/fields', {data:{name:'Кириллица & "кавычки"',area:1}});
+  expect(special.ok()).toBeTruthy();
+  const downloadEvent = page.waitForEvent('download');
+  await page.getByRole('button', {name:'Скачать XML',exact:true}).click();
+  const download = await downloadEvent;
+  expect(download.suggestedFilename()).toBe('agro-manager-v1.xml');
+  const buffer = await readFile((await download.path())!);
+  const xml = buffer.toString('utf8');
+  expect(xml).toContain('&amp;');
+  const {parseExchangeXml, serializeExchangeXml} = require('../backend/src/services/xml/xmlFormat');
+  const source = parseExchangeXml(xml);
+  expect(source.fields.some((f: {name:string}) => f.name === 'Кириллица & "кавычки"')).toBeTruthy();
+  // Test process only: helper validates URL + current_database() before clearing _test schemas.
+  try {
+    const db = await resetTestDatabase();
+    expect((await db.query('SELECT count(*) FROM core.fields')).rows[0].count).toBe('0');
+  } finally {await closeTestDatabase();}
+  // Keep an invalid persisted selection: successful import must reload and validate it.
+  await page.evaluate(() => localStorage.setItem('agro:selectedSeasonId','missing-xml-season'));
+  await page.reload();
+  await expect(page.getByTestId('season-select')).toBeDisabled();
+  const file = {name:'roundtrip.xml',mimeType:'application/xml',buffer};
+  await page.getByLabel('Файл XML').setInputFiles(file);
+  await page.getByRole('button', {name:'Импортировать XML',exact:true}).click();
+  await expect(page.getByRole('status')).toHaveText('Импорт завершён.');
+  await expect(page.getByTestId('season-select')).toBeEnabled();
+  const selected = await page.getByTestId('season-select').inputValue();
+  expect(source.seasons.some((season:{id:string}) => season.id === selected)).toBeTruthy();
+  for (const key of Object.keys(source)) {
+    const row = page.getByTestId('xml-count-'+key);
+    await expect(row.locator('td').nth(0)).toHaveText(String(key === 'operationTypes' ? 0 : source[key].length));
+    await expect(row.locator('td').nth(1)).toHaveText(String(key === 'operationTypes' ? 4 : 0));
+  }
+  await page.setViewportSize({width:375,height:812});
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+  await page.setViewportSize({width:1440,height:1000});
+  const after = await page.request.get('http://localhost:3310/data-exchange/export');
+  expect(await after.text()).toBe(xml);
+  await page.getByLabel('Файл XML').setInputFiles(file);
+  await page.getByRole('button', {name:'Импортировать XML',exact:true}).click();
+  await expect(page.getByRole('status')).toHaveText('Импорт завершён.');
+  for (const key of Object.keys(source)) {
+    await expect(page.getByTestId('xml-count-'+key).locator('td').nth(0)).toHaveText('0');
+    await expect(page.getByTestId('xml-count-'+key).locator('td').nth(1)).toHaveText(String(source[key].length));
+  }
+  const invalid = structuredClone(source);
+  invalid.harvests[0].plantingId = 'missing-planting';
+  await page.getByLabel('Файл XML').setInputFiles({name:'invalid.xml',mimeType:'application/xml',buffer:Buffer.from(serializeExchangeXml(invalid))});
+  await page.getByRole('button', {name:'Импортировать XML',exact:true}).click();
+  await expect(page.getByRole('alert')).toContainText('harvests');
+  expect(await page.getByLabel('Файл XML').evaluate((input:HTMLInputElement) => input.files?.[0].name)).toBe('invalid.xml');
+  await expect(page.getByTestId('season-select')).toHaveValue(selected);
+  expect(await (await page.request.get('http://localhost:3310/data-exchange/export')).text()).toBe(xml);
+  await documentCheck(page);
+});
+test("guest can export XML and sees no import controls; navigation fits desktop and mobile", async ({page}) => {
+  await login(page,'guest');
+  await page.setViewportSize({width:1280,height:900});
+  await nav(page,'XML-обмен');
+  await expect(page.getByText(/Импорт доступен агроному/)).toBeVisible();
+  await expect(page.getByLabel('Файл XML')).toHaveCount(0);
+  const download = page.waitForEvent('download');
+  await page.getByRole('button',{name:'Скачать XML',exact:true}).click();
+  expect((await download).suggestedFilename()).toBe('agro-manager-v1.xml');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+  await page.setViewportSize({width:375,height:812});
+  await page.getByRole('button',{name:'Открыть меню',exact:true}).click();
+  await page.getByRole('complementary',{name:'Мобильное меню'}).getByRole('link',{name:'XML-обмен',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Обмен данными XML'})).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
 });
