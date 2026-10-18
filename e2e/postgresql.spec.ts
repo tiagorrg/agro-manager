@@ -128,3 +128,77 @@ test("guest can export XML and sees no import controls; navigation fits desktop 
   await expect(page.getByRole('heading',{name:'Обмен данными XML'})).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
 });
+
+test('OLAP slice pivot consolidate drilldown; correction and deletion stay stale until explicit refresh', async ({page}) => {
+  process.loadEnvFile('backend/.env.local');
+  const {resetTestDatabase,closeTestDatabase} = require('../backend/test/helpers/testDatabase');
+  // Independent fixture, only guarded _test database; no dependence on coreFlow/XML tests.
+  try {
+    const db = await resetTestDatabase();
+    await db.query(`INSERT INTO core.fields(id,name,area) VALUES ('olap-a','Снимок А',100),('olap-b','Снимок Б',100);
+      INSERT INTO core.crops(id,name,code,vegetation_period) VALUES ('olap-w','Пшеница OLAP','OW',100),('olap-r','Рожь OLAP','OR',100);
+      INSERT INTO core.seasons VALUES ('olap-2026','OLAP 2026','2026-01-01','2026-12-31'),('olap-2025','OLAP 2025','2025-01-01','2025-12-31');
+      INSERT INTO core.plantings(id,field_id,season_id,crop_id,area) VALUES ('olap-p1','olap-a','olap-2026','olap-w',100),('olap-p2','olap-b','olap-2026','olap-r',100),('olap-p3','olap-a','olap-2025','olap-w',100);
+      INSERT INTO core.harvests(id,planting_id,date,gross_t,harvested_area) VALUES ('olap-h1','olap-p1','2026-07-01',10,2),('olap-h2','olap-p2','2026-07-02',20,8),('olap-h3','olap-p3','2025-07-01',12,4);`);
+  } finally {await closeTestDatabase();}
+  await login(page);
+  const refreshes:string[] = [];
+  page.on('request',r => {if(r.method()==='POST' && r.url().endsWith('/analytics/refresh')) refreshes.push(r.url());});
+  await nav(page,'OLAP-анализ');
+  await expect(page.getByText(/Хранилище ещё не создано/)).toBeVisible();
+  await page.getByRole('button',{name:'Создать снимок',exact:true}).click();
+  await expect(page.getByTestId('pivot-total')).toHaveText('30 т · 10 га · 30 ц/га');
+  await expect(page.getByTestId('analytics-snapshot')).toContainText('Фактов: 3');
+  const originalSnapshot = await page.getByTestId('analytics-snapshot').textContent();
+  await page.getByLabel('Поле аналитики').selectOption('olap-a');
+  await expect(page.getByTestId('pivot-total')).toHaveText('10 т · 2 га · 50 ц/га');
+  await page.getByLabel('Поле аналитики').selectOption('');
+  await page.getByRole('button',{name:'Повернуть таблицу',exact:true}).click();
+  await expect(page.getByTestId('pivot-total')).toHaveText('30 т · 10 га · 30 ц/га');
+  await page.getByRole('button',{name:'Сводка по хозяйству',exact:true}).click();
+  await expect(page.getByTestId('pivot-total')).toHaveText('30 т · 10 га · 30 ц/га');
+  await page.getByRole('button',{name:'Детализация Хозяйство / Хозяйство',exact:true}).click();
+  await expect(page.getByTestId('analytics-drilldown').locator('tbody tr')).toHaveCount(2);
+  await page.getByTestId('season-select').selectOption('olap-2025');
+  await expect(page.getByTestId('analytics-drilldown')).toHaveCount(0);
+  await expect(page.getByTestId('pivot-total')).toHaveText('12 т · 4 га · 30 ц/га');
+  expect(refreshes).toHaveLength(1);
+  await page.getByLabel('Сезоны аналитики').selectOption('all');
+  await expect(page.getByTestId('pivot-total')).toHaveText('42 т · 14 га · 30 ц/га');
+  await expect(page.getByTestId('season-select')).toHaveValue('olap-2025');
+  await page.getByLabel('Сезоны аналитики').selectOption('snapshot:olap-2026');
+  await expect(page.getByTestId('pivot-total')).toHaveText('30 т · 10 га · 30 ц/га');
+  const corrected = await page.request.put('http://localhost:3310/harvests/olap-h1',{data:{date:'2026-07-01',grossHarvest:30,harvestedArea:2}});
+  expect(corrected.ok()).toBeTruthy();
+  await page.getByRole('button',{name:'Повернуть таблицу',exact:true}).click();
+  await expect(page.getByTestId('pivot-total')).toHaveText('30 т · 10 га · 30 ц/га');
+  await expect(page.getByTestId('analytics-snapshot')).toHaveText(originalSnapshot!);
+  await page.getByRole('button',{name:'Обновить хранилище',exact:true}).click();
+  await expect(page.getByTestId('pivot-total')).toHaveText('50 т · 10 га · 50 ц/га');
+  await expect(page.getByTestId('analytics-snapshot')).not.toHaveText(originalSnapshot!);
+  const deleted = await page.request.delete('http://localhost:3310/harvests/olap-h2'); expect(deleted.ok()).toBeTruthy();
+  await page.getByRole('button',{name:'Повернуть таблицу',exact:true}).click();
+  await expect(page.getByTestId('pivot-total')).toHaveText('50 т · 10 га · 50 ц/га');
+  await page.getByRole('button',{name:'Обновить хранилище',exact:true}).click();
+  await expect(page.getByTestId('pivot-total')).toHaveText('30 т · 2 га · 150 ц/га');
+  await expect(page.getByTestId('analytics-snapshot')).toContainText('Фактов: 2');
+  for(const width of [375,768,1280]) {
+    await page.setViewportSize({width,height:900});
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+    if(width<1280) {
+      await page.getByRole('button',{name:'Открыть меню',exact:true}).click();
+      await page.getByRole('complementary',{name:'Мобильное меню'}).getByRole('link',{name:'OLAP-анализ',exact:true}).click();
+    } else await nav(page,'OLAP-анализ');
+  }
+  await page.screenshot({path:'.tmp/task15/olap-browser.png',fullPage:true});
+});
+
+test('guest OLAP initial state is read-only and never silently refreshes', async ({page}) => {
+  process.loadEnvFile('backend/.env.local');
+  const {resetTestDatabase,closeTestDatabase} = require('../backend/test/helpers/testDatabase');
+  try {await resetTestDatabase();} finally {await closeTestDatabase();}
+  await login(page,'guest'); await nav(page,'OLAP-анализ');
+  await expect(page.getByText(/Для создания снимка обратитесь к агроному/)).toBeVisible();
+  await expect(page.getByRole('button',{name:'Создать снимок',exact:true})).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Обновить хранилище',exact:true})).toHaveCount(0);
+});

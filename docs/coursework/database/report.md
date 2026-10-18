@@ -1114,3 +1114,19 @@ current_database() проверки agro_manager_test. Основная БД, or
 Native PostgreSQL17.11 подтверждён; Docker остаётся BLOCKED из-за root-owned
 Docker.raw. Онлайн-свежесть SQL-документации, UI/browser OLAP, deployment и публикация
 не заявляются. A03 должен отдельно реализовать экран, состояния и браузерную приёмку.
+
+## A03 — клиент многомерного анализа урожая
+
+Экран `/analytics` реализует срез по полю/культуре/сезону/датам, вращение осей, консолидацию до хозяйства и детализацию до отдельных сборов. Строки и timestamp/factsCount берутся из одного ответа куба; детализация подписана своим snapshot. Никаких live-подмен названий измерений нет. Варианты фильтров получены из unfiltered фактов. Локальный режим всех сезонов не меняет общий выбранный сезон; смена общего сезона не вызывает обновление хранилища.
+
+Урожайность в ячейках и итогах вычисляется как сумма тонн ×10 / сумма гектаров. Пустой срез не содержит фиктивного нуля; записанный нулевой урожай остаётся нулём. Начальный snapshot=null и завершённый пустой snapshot различаются. Явный refresh доступен агроному в UI, повторная отправка блокируется; ошибка сохраняет предыдущие данные. Поздние ответы не меняют новый контекст фильтров/осей. Demo сообщает о необходимости PostgreSQL и не отправляет analytics/XML запросы.
+
+### Результаты приёмки A03
+
+Frontend:16 suites,101/101 PASS; backend161/161 PASS; type-check и normal/demo production builds PASS. Реальный Chromium151.0.7922.34, Playwright1.60, native PostgreSQL17.11: полный PostgreSQL E2E6/6 PASS (включая core,XML,DOCX), demo E2E7/7 PASS. После финальных UI-правок focused OLAP E2E2/2 PASS. Исходный RED обеих новых frontend-suites получен до реализации, затем GREEN; точные команды и сырые журналы — `.superpowers/sdd/2026-10-11-agro-manager-postgresql/task-15-report.md` и `task-15-evidence/`.
+
+Независимый OLAP fixture проверяет срез10т/2га, поворот и хозяйство30т/10га/30ц-га, детализацию до2 фактов; shared-сезон2025 даёт12т/4га без POST refresh; все сезоны42т/14га без смены shared selection. После correction10→30т источник изменяется, snapshot остаётся30т до кнопки, затем50т/10га. После удаления второго сбора остаётся50т до кнопки, затем30т/2га/150ц-га и factsCount2. Timestamp сохраняется до и меняется после refresh. Guest initial state без refresh/инициализации. Demo OLAP не отправляет analytics/XML requests.
+
+gstack/browse дополнительно проверил реальный UI на canonical40 фактах:13986.7т/3686.8га/37.9372ц-га, screenshot desktop/mobile просмотрены. Ширины375/768/1280 без body overflow; широкая таблица прокручивается внутри контейнера. Аналитика после прямой загрузки без console errors. Ранее посещённый Dashboard имеет известные внешние OSM/weather proxy failures; их исправление не заявляется.
+
+Все тестовые writes через guarded agro_manager_test (URL + current_database); основная БД не reset/reseed/domain-write/refresh. Основная004/F02, Docker, production lifecycle и публикация остаются за рамками доказательств A03. Старый CRA/caniuse-lite и middleware deprecation warnings сохранены без broad upgrade.

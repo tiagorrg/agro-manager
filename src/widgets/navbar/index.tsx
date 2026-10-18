@@ -13,6 +13,7 @@ const NAV_LINKS = [
   { to: "/operations", label: "Журнал"     },
   { to: "/documents",  label: "Документы"  },
   { to: "/data-exchange", label: "XML-обмен" },
+  { to: "/analytics", label: "OLAP-анализ" },
   { to: "/reports",    label: "Отчёты"    },
   { to: "/reference-data", label: "Справочники" },
 ];
@@ -62,7 +63,7 @@ export default function Navbar() {
   return (
     <header className="bg-white border-b border-gray-200 sticky top-0 z-[1000]">
       <nav
-        className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center gap-4"
+        className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center gap-2"
         aria-label="Основная навигация"
       >
         {/* Логотип */}
@@ -103,8 +104,8 @@ export default function Navbar() {
 
         {/* Пользователь */}
         <div className="ml-auto hidden xl:flex items-center gap-3">
-          <span className="text-sm text-gray-700 font-medium">{user?.name}</span>
-          <span className="text-xs text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">
+          <span className="hidden 2xl:inline text-sm text-gray-700 font-medium">{user?.name}</span>
+          <span className="hidden 2xl:inline text-xs text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">
             {ROLE_LABELS[user?.role ?? "guest"] ?? "Гость"}
           </span>
           <button

@@ -131,3 +131,18 @@ test("demo XML explains server requirement without exchange network calls and mo
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
   expect(requests).toEqual([]);
 });
+
+test('demo OLAP is explicitly server-only without analytics or XML requests', async ({page}) => {
+  await login(page);
+  const requests:string[] = [];
+  page.on('request',r => {if (/\/analytics\/|\/data-exchange\/|localhost:3310|localhost:3001/.test(r.url())) requests.push(r.url());});
+  await nav(page,'OLAP-анализ');
+  await expect(page.getByTestId('analytics-server-required')).toContainText('при подключённом сервере PostgreSQL');
+  await expect(page.getByTestId('analytics-server-required')).toContainText('не являются OLAP');
+  await expect(page.getByRole('button',{name:'Обновить хранилище',exact:true})).toHaveCount(0);
+  for(const width of [375,768,1280]) {
+    await page.setViewportSize({width,height:900});
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+  }
+  expect(requests).toEqual([]);
+});
