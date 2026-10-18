@@ -62,7 +62,7 @@ function suggestMode(template: DocumentTemplate): DocumentGenerationMode {
 function formatOperationLabel(operation: CalendarOperation) {
   const date = new Date(`${operation.date}T00:00:00`).toLocaleDateString("ru-RU");
   const fieldName = operation.field?.name ?? operation.fieldId;
-  return `${date} · ${operation.type} · ${fieldName}`;
+  return `${date} · ${operation.type} · ${fieldName} · ${operation.equipmentList.map(item=>`${item.name} ${item.model}`).join("; ") || "Без техники"}`;
 }
 
 export default function DocumentGenerationPanel({
@@ -251,7 +251,7 @@ export default function DocumentGenerationPanel({
       <div className="flex flex-col gap-1">
         <h2 className="text-lg font-semibold text-gray-800">Генерация документа</h2>
         <p className="text-sm text-gray-400">
-          Выберите шаблон, режим и фильтры. Генерация использует backend-контракт и возвращает готовый DOCX.
+          Выберите шаблон, режим и фильтры. В документ попадёт полный список назначенной техники.
         </p>
       </div>
 

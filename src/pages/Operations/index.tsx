@@ -1,6 +1,10 @@
+import {useAuth} from "../../features/auth";
+import {useSeasonStore} from "../../store/seasonStore";
+import OperationsTable from "../../components/OperationsTable";
+import NewTaskModal from "../../components/NewTaskModal";
 import { useSelectedSeasonData } from "../../shared/lib/useSeasonData";
 import { useState, useMemo } from "react";
-import { fetchOperations, type CalendarStatus } from "../../shared/api/operations";
+import { fetchOperations } from "../../shared/api/operations";
 import { Select } from "../../shared/ui-kit/select";
 import type { OperationType } from "../../entities/operation/types";
 
@@ -11,19 +15,6 @@ const TYPE_LABELS: Record<OperationType, string> = {
   ВнесениеУдобрений:  "Внесение удобрений",
 };
 
-const TYPE_DOT: Record<OperationType, string> = {
-  Посев:               "bg-green-500",
-  Обработка:           "bg-blue-500",
-  Уборка:              "bg-amber-500",
-  ВнесениеУдобрений:  "bg-purple-500",
-};
-
-const STATUS_BADGE: Record<CalendarStatus, string> = {
-  Запланировано: "bg-yellow-50 text-yellow-700 border border-yellow-200",
-  "В процессе":  "bg-blue-50 text-blue-700 border border-blue-200",
-  Выполнено:     "bg-green-50 text-green-700 border border-green-200",
-};
-
 function localDate(d: Date): string {
   return [
     d.getFullYear(),
@@ -32,12 +23,10 @@ function localDate(d: Date): string {
   ].join("-");
 }
 
-function formatDate(dateStr: string): string {
-  const [y, m, d] = dateStr.split("-");
-  return `${d}.${m}.${y}`;
-}
-
 export default function OperationsPage() {
+  const {user}=useAuth();
+  const seasonId=useSeasonStore(s=>s.selectedSeasonId);
+  const [newTask,setNewTask]=useState(false);
   const {data, loading, error} = useSelectedSeasonData(fetchOperations);
   const ops = useMemo(() => (data ?? []).slice().sort((a,b) => b.date.localeCompare(a.date)), [data]);
 
@@ -76,9 +65,11 @@ export default function OperationsPage() {
 
   return (
     <div className="max-w-5xl mx-auto py-6 flex flex-col gap-5">
+      {newTask && <NewTaskModal key={seasonId} onClose={()=>setNewTask(false)} onCreate={()=>setNewTask(false)}/>}
       {/* Заголовок */}
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-bold text-gray-800">Журнал операций</h1>
+        {user?.role === "agronomist" && <button onClick={()=>setNewTask(true)} className="rounded-lg bg-green-700 px-4 py-2 text-white">Новая задача</button>}
         {!loading && (
           <span className="text-sm text-gray-400">{filtered.length} из {ops.length}</span>
         )}
@@ -186,76 +177,7 @@ export default function OperationsPage() {
               Операций не найдено
             </div>
           ) : (
-            <>
-              <div className="divide-y divide-gray-100 sm:hidden">
-                {filtered.map((op) => (
-                  <article key={op.id} className="px-4 py-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold text-gray-800">
-                          {op.field?.name ?? op.fieldId}
-                        </p>
-                        <p className="mt-0.5 text-xs text-gray-400">{formatDate(op.date)}</p>
-                      </div>
-                      <span className={`shrink-0 text-xs font-medium px-2 py-0.5 rounded-full ${STATUS_BADGE[op.calendarStatus] ?? "bg-gray-100 text-gray-500"}`}>
-                        {op.calendarStatus}
-                      </span>
-                    </div>
-
-                    <div className="mt-3 flex items-center justify-between gap-3">
-                      <span className="flex min-w-0 items-center gap-1.5 text-sm text-gray-700">
-                        <span className={`w-2 h-2 rounded-full shrink-0 ${TYPE_DOT[op.type] ?? "bg-gray-400"}`} />
-                        <span className="truncate">{TYPE_LABELS[op.type] ?? op.type}</span>
-                      </span>
-                      <span className="shrink-0 font-mono text-xs text-gray-400">
-                        {op.timeStart && op.timeEnd ? `${op.timeStart} – ${op.timeEnd}` : "—"}
-                      </span>
-                    </div>
-                  </article>
-                ))}
-              </div>
-
-              <table className="hidden w-full text-sm sm:table">
-                <thead>
-                  <tr className="border-b border-gray-100">
-                    <th className="text-left px-4 py-3 text-xs font-medium text-gray-400 uppercase tracking-wide">Дата</th>
-                    <th className="text-left px-4 py-3 text-xs font-medium text-gray-400 uppercase tracking-wide">Поле</th>
-                    <th className="text-left px-4 py-3 text-xs font-medium text-gray-400 uppercase tracking-wide">Тип</th>
-                    <th className="text-left px-4 py-3 text-xs font-medium text-gray-400 uppercase tracking-wide">Статус</th>
-                    <th className="text-left px-4 py-3 text-xs font-medium text-gray-400 uppercase tracking-wide">Время</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filtered.map((op, i) => (
-                    <tr
-                      key={op.id}
-                      className={`border-b border-gray-50 hover:bg-gray-50 transition-colors ${i === filtered.length - 1 ? "border-b-0" : ""}`}
-                    >
-                      <td className="px-4 py-3 text-gray-700 font-medium whitespace-nowrap">
-                        {formatDate(op.date)}
-                      </td>
-                      <td className="px-4 py-3 text-gray-600 whitespace-nowrap">
-                        {op.field?.name ?? op.fieldId}
-                      </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        <span className="flex items-center gap-1.5">
-                          <span className={`w-2 h-2 rounded-full shrink-0 ${TYPE_DOT[op.type] ?? "bg-gray-400"}`} />
-                          {TYPE_LABELS[op.type] ?? op.type}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${STATUS_BADGE[op.calendarStatus] ?? "bg-gray-100 text-gray-500"}`}>
-                          {op.calendarStatus}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-gray-400 font-mono text-xs whitespace-nowrap">
-                        {op.timeStart && op.timeEnd ? `${op.timeStart} – ${op.timeEnd}` : "—"}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </>
+            <div className="px-4"><OperationsTable operations={filtered}/></div>
           )}
         </div>
       )}

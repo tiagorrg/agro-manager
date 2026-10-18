@@ -3,9 +3,6 @@ import { useSeasonStore } from "../../store/seasonStore";
 import { useState, useMemo } from "react";
 import {
   fetchOperations,
-  patchOperationStatus,
-  rescheduleOperation,
-  type CalendarStatus,
 } from "../../shared/api/operations";
 import type { OperationType } from "../../entities/operation/types";
 import { useAuth } from "../../features/auth";
@@ -41,8 +38,6 @@ export default function CalendarPage() {
   const {data, loading, error} = useSelectedSeasonData(fetchOperations);
   const operations = useMemo(() => data ?? [], [data]);
   const seasonId = useSeasonStore(s => s.selectedSeasonId);
-  const [mutationSeason, setMutationSeason] = useState<string | null>(null);
-  const [mutationError, setMutationError] = useState<string | null>(null);
   const [activeTypes, setActiveTypes] = useState<Set<OperationType>>(ALL_TYPES);
   const [showNewTask, setShowNewTask] = useState(false);
 
@@ -87,13 +82,6 @@ export default function CalendarPage() {
     });
   };
 
-  const handleStatusChange = async (opId: string, newStatus: CalendarStatus) => {
-    setMutationSeason(seasonId);
-    setMutationError(null);
-    try { await patchOperationStatus(opId, newStatus); }
-    catch (error) { if (useSeasonStore.getState().selectedSeasonId === seasonId) setMutationError(error instanceof Error ? error.message : String(error)); }
-  };
-
   // Операции текущей недели с учётом фильтров
   const filteredOps = useMemo(
     () => operations.filter((op) => activeTypes.has(op.type)),
@@ -108,18 +96,10 @@ export default function CalendarPage() {
     );
   }, [filteredOps, selectedDay]);
 
-  const handleReschedule = async (opId: string, date: string, timeStart?: string, timeEnd?: string) => {
-    setMutationSeason(seasonId);
-    setMutationError(null);
-    try { await rescheduleOperation(opId, date, timeStart, timeEnd); }
-    catch (error) { if (useSeasonStore.getState().selectedSeasonId === seasonId) setMutationError(error instanceof Error ? error.message : String(error)); throw error; }
-  };
-
   const handleCreate = () => { setShowNewTask(false); };
 
   return (
     <div className="flex flex-col gap-4">
-      {mutationSeason === seasonId && mutationError && <p role="alert" className="text-red-600">{mutationError}</p>}
       <CalendarHeader
         weekStart={weekStart}
         onToday={goToToday}
@@ -162,8 +142,6 @@ export default function CalendarPage() {
               day={selectedDay}
               operations={dayOps}
               canEdit={canEdit}
-              onStatusChange={handleStatusChange}
-              onReschedule={handleReschedule}
               onClose={() => setSelectedDay(null)}
             />
           )}

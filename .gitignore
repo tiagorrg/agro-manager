@@ -35,3 +35,6 @@ yarn-error.log*
 .codex
 .gstack/
 /uploads
+
+/test-results
+/playwright-report

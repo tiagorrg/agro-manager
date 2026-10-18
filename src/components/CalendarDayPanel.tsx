@@ -1,7 +1,6 @@
-import { useState } from "react";
 import type { CalendarOperation, CalendarStatus } from "../shared/api/operations";
 import type { OperationType } from "../entities/operation/types";
-import RescheduleModal from "./RescheduleModal";
+import OperationActions from "./OperationActions";
 
 const TYPE_STYLES: Record<OperationType, { bg: string; text: string; border: string }> = {
   "Посев":              { bg: "bg-green-50",  text: "text-green-700",  border: "border-green-200" },
@@ -33,24 +32,15 @@ function parseHour(time?: string): number {
 interface OperationCardProps {
   op: CalendarOperation;
   canEdit: boolean;
-  onStatusChange: (id: string, status: CalendarStatus) => void;
-  onReschedule: (id: string, date: string, timeStart?: string, timeEnd?: string) => void | Promise<void>;
 }
 
-function OperationCard({ op, canEdit, onStatusChange, onReschedule }: OperationCardProps) {
-  const [rescheduleOpen, setRescheduleOpen] = useState(false);
+function OperationCard({ op, canEdit }: OperationCardProps) {
+
   const typeStyle = TYPE_STYLES[op.type];
   const statusCfg = STATUS_CONFIG[op.calendarStatus];
 
   return (
     <>
-    {rescheduleOpen && (
-      <RescheduleModal
-        op={op}
-        onClose={() => setRescheduleOpen(false)}
-        onConfirm={onReschedule}
-      />
-    )}
     <div className={`rounded-xl border ${typeStyle.border} ${typeStyle.bg} p-3 flex flex-col gap-2`}>
       {/* Шапка карточки */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
@@ -70,33 +60,8 @@ function OperationCard({ op, canEdit, onStatusChange, onReschedule }: OperationC
         </span>
       </div>
 
-      {/* Кнопки действий */}
-      {canEdit && op.calendarStatus !== "Выполнено" && (
-        <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center">
-          {op.calendarStatus === "Запланировано" && (
-            <button
-              onClick={() => onStatusChange(op.id, "В процессе")}
-              className="flex-1 text-xs font-medium py-1 rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition-colors"
-            >
-              Начать
-            </button>
-          )}
-          {op.calendarStatus === "В процессе" && (
-            <button
-              onClick={() => onStatusChange(op.id, "Выполнено")}
-              className="flex-1 text-xs font-medium py-1 rounded-lg bg-green-600 text-white hover:bg-green-700 transition-colors"
-            >
-              Завершить
-            </button>
-          )}
-          <button
-            onClick={() => setRescheduleOpen(true)}
-            className="flex-1 text-xs font-medium py-1 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors"
-          >
-            Перенести
-          </button>
-        </div>
-      )}
+      <p className="text-xs">Техника: {op.equipmentList.map(item=>`${item.name} · ${item.model}`).join("; ") || "Не назначена"}</p>
+      {canEdit && <OperationActions operation={op}/>}
     </div>
     </>
   );
@@ -106,12 +71,10 @@ interface Props {
   day: Date;
   operations: CalendarOperation[];
   canEdit: boolean;
-  onStatusChange: (id: string, status: CalendarStatus) => void;
-  onReschedule: (id: string, date: string, timeStart?: string, timeEnd?: string) => void | Promise<void>;
   onClose: () => void;
 }
 
-export default function CalendarDayPanel({ day, operations, canEdit, onStatusChange, onReschedule, onClose }: Props) {
+export default function CalendarDayPanel({ day, operations, canEdit, onClose }: Props) {
   // Разбиваем по слотам — группируем по часу начала
   const slotMap = new Map<number, CalendarOperation[]>();
   const noTime: CalendarOperation[] = [];
@@ -169,7 +132,7 @@ export default function CalendarDayPanel({ day, operations, canEdit, onStatusCha
               <span className="text-[11px] font-mono text-gray-400 w-11 shrink-0 pt-3">{hourLabel}</span>
               <div className="flex-1 flex flex-col gap-1.5 pb-1">
                 {ops.map((op) => (
-                  <OperationCard key={op.id} op={op} canEdit={canEdit} onStatusChange={onStatusChange} onReschedule={onReschedule} />
+                  <OperationCard key={op.id} op={op} canEdit={canEdit} />
                 ))}
               </div>
             </div>
@@ -187,7 +150,7 @@ export default function CalendarDayPanel({ day, operations, canEdit, onStatusCha
               <div key={op.id} className="flex items-start gap-3">
                 <span className="w-11 shrink-0" />
                 <div className="flex-1">
-                  <OperationCard op={op} canEdit={canEdit} onStatusChange={onStatusChange} onReschedule={onReschedule} />
+                  <OperationCard op={op} canEdit={canEdit} />
                 </div>
               </div>
             ))}

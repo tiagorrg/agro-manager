@@ -1,3 +1,6 @@
+import {useState} from "react";
+import {useAuth} from "../../features/auth";
+import FieldEditModal from "../../components/FieldEditModal";
 import { useSelectedSeasonData } from "../../shared/lib/useSeasonData";
 import { useNavigate } from "react-router-dom";
 import { fetchFields } from "../../shared/api/fields";
@@ -5,6 +8,8 @@ import { getCropColor } from "../../shared/config/crops";
 
 export default function FieldsPage() {
   const navigate = useNavigate();
+  const {user}=useAuth();
+  const [createOpen,setCreateOpen]=useState(false);
   const {data, loading, error} = useSelectedSeasonData(fetchFields);
   const fields = data ?? [];
 
@@ -28,9 +33,11 @@ export default function FieldsPage() {
 
   return (
     <div className="py-6">
-      <div className="flex items-center justify-between mb-6">
+      {createOpen && <FieldEditModal onClose={()=>setCreateOpen(false)} onSave={()=>setCreateOpen(false)}/>}
+      <div className="flex flex-wrap items-center justify-between mb-6 gap-3">
         <h1 className="text-xl font-bold text-gray-800">Поля</h1>
         <span className="text-sm text-gray-400">{fields.length} полей</span>
+        {user?.role === "agronomist" && <button onClick={()=>setCreateOpen(true)} className="rounded-lg bg-green-700 px-4 py-2 text-white">Создать поле</button>}
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -39,6 +46,7 @@ export default function FieldsPage() {
           return (
             <div
               key={field.id}
+              data-testid={`field-card-${field.id}`}
               className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden flex flex-col"
             >
               {/* Цветная полоса культуры */}

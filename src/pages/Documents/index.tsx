@@ -1,3 +1,4 @@
+import {useAuth} from "../../features/auth";
 import { useSelectedSeasonData } from "../../shared/lib/useSeasonData";
 import { useSeasonStore } from "../../store/seasonStore";
 import { useEffect, useMemo, useState } from "react";
@@ -29,6 +30,8 @@ function sortTemplates(templates: DocumentTemplate[]) {
 }
 
 export default function DocumentsPage() {
+  const {user}=useAuth();
+  const canEdit=user?.role === "agronomist";
   const [templates, setTemplates] = useState<DocumentTemplate[]>([]);
   const [tokenCatalogByType, setTokenCatalogByType] = useState<
     DocumentTemplatesCatalog["tokenCatalogByType"]
@@ -198,11 +201,11 @@ export default function DocumentsPage() {
 
       <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] items-start">
         <div className="contents xl:flex xl:flex-col xl:gap-6">
-          <DocumentTemplateUploadForm
+          {canEdit && <DocumentTemplateUploadForm
             isSubmitting={isCreating}
             error={createError}
             onSubmit={handleCreateTemplate}
-          />
+          />}
         </div>
 
         <div className="contents xl:block">
@@ -227,7 +230,7 @@ export default function DocumentsPage() {
             isLoading={templatesLoading}
             error={templatesError}
             deletingId={deleteId}
-            onDelete={handleDeleteTemplate}
+            onDelete={canEdit ? handleDeleteTemplate : undefined}
           />
         </div>
       </div>

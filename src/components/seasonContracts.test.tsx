@@ -1,5 +1,7 @@
 import '@testing-library/jest-dom';
-import {render, screen, fireEvent, waitFor} from '@testing-library/react';
+import {render as baseRender, screen, fireEvent, waitFor} from '@testing-library/react';
+import {AuthProvider} from '../features/auth';
+const render = (node: React.ReactNode) => baseRender(<AuthProvider>{node}</AuthProvider>);
 import FieldSeasonSummary from './FieldSeasonSummary';
 import FieldSeasonPlan from './FieldSeasonPlan';
 import NewTaskModal from './NewTaskModal';
@@ -15,10 +17,11 @@ import {createOperation} from '../shared/api/operations';
 import {getCropColor, DEFAULT_CROP_COLOR} from '../shared/config/crops';
 import type {FieldDetail} from '../entities/field/types';
 import type {DashboardData} from '../shared/api/dashboard';
+jest.mock('../shared/api/equipment', () => ({fetchEquipment:jest.fn().mockResolvedValue([])}));
 jest.mock('../shared/api/seasons', () => ({fetchSeasons:jest.fn()}));
 jest.mock('../shared/api/fields', () => ({fetchFields:jest.fn()}));
 jest.mock('../shared/api/operations', () => ({createOperation:jest.fn()}));
-beforeEach(() => {localStorage.clear(); jest.clearAllMocks(); useSeasonStore.setState({selectedSeasonId:'demo-season-2026',seasons:[],error:null,loading:false,dataRevision:0});});
+beforeEach(() => {localStorage.clear(); sessionStorage.setItem('agro_user',JSON.stringify({role:'agronomist',name:'Агроном',login:'agronomist'})); jest.clearAllMocks(); useSeasonStore.setState({selectedSeasonId:'demo-season-2026',seasons:[],error:null,loading:false,dataRevision:0});});
 async function detail() { return demoRequest<FieldDetail>('/fields/field1?seasonId=demo-season-2026'); }
 test('weighted actual yield and completion only calendarStatus', async () => {
  const field = await detail(); const harvest = (await demoRequest<FieldDetail>('/fields/field1?seasonId=demo-season-2025')).harvests[0];

@@ -12,6 +12,8 @@ import FieldsPage from "../pages/Fields";
 import OperationsPage from "../pages/Operations";
 import DocumentsPage from "../pages/Documents";
 
+import ReferenceDataPage from "../pages/ReferenceData";
+
 interface ProtectedRouteProps {
   children: ReactNode;
   variant?: "default" | "fullBleed";
@@ -88,6 +90,7 @@ export default function Router() {
           </ProtectedRoute>
         }
       />
+      <Route path="/reference-data" element={<ProtectedRoute><ReferenceDataPage /></ProtectedRoute>} />
       <Route
         path="/documents"
         element={

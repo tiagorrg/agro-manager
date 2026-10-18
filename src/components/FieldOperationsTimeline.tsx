@@ -56,6 +56,7 @@ export default function FieldOperationsTimeline({ operations }: Props) {
                 <span className={`text-xs font-semibold ${colors.text}`}>
                   {TYPE_LABELS[op.type]}
                 </span>
+                <p className="text-[10px] text-gray-500">{op.equipmentList.map(item=>`${item.name} · ${item.model}`).join("; ")}</p>
                 {op.timeStart && op.timeEnd && (
                   <span className="text-[10px] text-gray-400 ml-1.5 font-mono">
                     {op.timeStart}–{op.timeEnd}

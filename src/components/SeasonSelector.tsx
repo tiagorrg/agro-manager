@@ -1,3 +1,4 @@
+import {IS_DEMO_MODE, getRouterBasename} from "../shared/config";
 import { useEffect, useState } from "react";
 import { useSeasonStore } from "../store/seasonStore";
 import { DemoStorageError, exportLegacyBackup } from "../shared/demo/storage";
@@ -12,13 +13,14 @@ export default function SeasonSelector() {
     catch (failure) { setDownloadError(failure instanceof Error ? failure.message : String(failure)); }
   };
   return <div className="px-4 py-2 bg-white border-b border-gray-100 text-sm">
-    <label className="flex items-center gap-3">Сезон
-      <select aria-label="Сезон" value={selectedSeasonId ?? ""} disabled={loading || !seasons.length}
-        onChange={event => selectSeason(event.target.value)} className="border rounded-lg px-3 py-1.5">
+    <label className="flex min-w-0 max-w-xl items-center gap-3">Сезон
+      <select data-testid="season-select" aria-label="Сезон" value={selectedSeasonId ?? ""} disabled={loading || !seasons.length}
+        onChange={event => selectSeason(event.target.value)} className="min-w-0 max-w-full flex-1 border rounded-lg px-3 py-1.5">
         {!selectedSeasonId && <option value="">{loading ? "Загрузка…" : "Нет сезонов"}</option>}
         {seasons.map(season => <option key={season.id} value={season.id}>{season.name} · {season.dateStart} — {season.dateEnd}</option>)}
       </select>
     </label>
+    {!loading && !error && !seasons.length && <p className="mt-2">Чтобы начать учёт, <a className="text-green-700 underline" href={IS_DEMO_MODE ? "#/reference-data" : `${getRouterBasename() ?? ""}/reference-data`}>создайте первый сезон в справочниках</a>.</p>}
     {error && <div role="alert" className="mt-2 text-red-700">
       <p>{error.message}</p>
       {storageError && (storageError.legacyBackup !== null

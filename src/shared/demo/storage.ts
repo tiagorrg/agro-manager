@@ -59,6 +59,8 @@ export function readDemoSnapshot(): DemoStorageResult {
     backup = legacy.backup;
     const existing = localStorage.getItem(SNAPSHOT_KEY);
     if (existing !== null) {
+      // Keep the durable original available even when parsing v2 fails.
+      backup = localStorage.getItem(BACKUP_KEY) ?? backup;
       const data: unknown = JSON.parse(existing);
       validateSnapshot(data);
       return {

@@ -1,51 +1,49 @@
 import type { Operation } from "../entities/operation/types";
-
-interface OperationsTableProps {
+import OperationActions from "./OperationActions";
+export default function OperationsTable({
+  operations,
+}: {
   operations: Operation[];
-}
-
-const TYPE_LABELS: Record<string, string> = {
-  Посев: "Посев",
-  Обработка: "Обработка",
-  Уборка: "Уборка",
-  ВнесениеУдобрений: "Внесение удобрений",
-};
-
-export default function OperationsTable({ operations }: OperationsTableProps) {
-  if (operations.length === 0) {
-    return <p className="text-xs text-gray-400">Нет данных</p>;
-  }
-
-  const sorted = operations
-    .slice()
-    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-
+}) {
+  if (!operations.length)
+    return <p className="text-sm text-gray-500">Нет операций</p>;
   return (
-    <ul className="divide-y divide-gray-50">
-      {sorted.map((op) => (
-        <li key={op.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
-          <div className="min-w-0">
-            <span className="font-medium text-gray-700">{TYPE_LABELS[op.type] ?? op.type}</span>
-            {op.description && (
-              <span className="text-gray-400 text-xs ml-2">{op.description}</span>
-            )}
-          </div>
-          <div className="flex items-center gap-3 shrink-0">
-            <span
-              className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                op.calendarStatus === "Выполнено"
-                  ? "bg-green-50 text-green-700"
-                  : "bg-amber-50 text-amber-700"
-              }`}
-            >
-              {op.calendarStatus}
-            </span>
-            <span className="text-xs text-gray-400">
-              {new Date(op.date).toLocaleDateString("ru")}
-            </span>
-          </div>
-        </li>
-      ))}
+    <ul className="divide-y">
+      {operations
+        .slice()
+        .sort((a, b) => b.date.localeCompare(a.date))
+        .map((op) => (
+          <li
+            key={op.id}
+            data-testid={`operation-${op.id}`}
+            className="grid gap-2 py-3 text-sm"
+          >
+            <div className="flex flex-wrap justify-between gap-2">
+              <span className="font-medium">
+                {op.type === "ВнесениеУдобрений"
+                  ? "Внесение удобрений"
+                  : op.type}{" "}
+                · {op.field.name}
+              </span>
+              <span>{op.calendarStatus}</span>
+            </div>
+            <p>
+              План: {op.plannedDate}
+              {op.plannedTimeStart
+                ? ` · ${op.plannedTimeStart}–${op.plannedTimeEnd ?? "—"}`
+                : ""}
+              {op.actualDate ? ` · Факт: ${op.actualDate}` : ""}
+            </p>
+            <p>
+              Техника:{" "}
+              {op.equipmentList
+                .map((e) => `${e.name} · ${e.model}`)
+                .join("; ") || "Не назначена"}
+            </p>
+            {op.description && <p>{op.description}</p>}
+            <OperationActions key={`${op.id}:${op.seasonId}`} operation={op} />
+          </li>
+        ))}
     </ul>
   );
 }

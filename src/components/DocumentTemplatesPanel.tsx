@@ -16,7 +16,7 @@ interface DocumentTemplatesPanelProps {
   isLoading: boolean;
   error: string | null;
   deletingId: string | null;
-  onDelete: (id: string) => Promise<void>;
+  onDelete?: (id: string) => Promise<void>;
 }
 
 function ChevronIcon({ isOpen }: { isOpen: boolean }) {
@@ -255,14 +255,14 @@ export default function DocumentTemplatesPanel({
                         <p className="mt-1 break-words text-sm text-gray-500">{template.fileName}</p>
                       </div>
 
-                      <button
+                      {onDelete && <button
                         type="button"
                         onClick={() => void onDelete(template.id)}
                         disabled={deletingId === template.id}
                         className="rounded-lg px-3 py-2 text-sm font-medium text-gray-500 hover:text-red-600 hover:bg-red-50 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
                       >
                         {deletingId === template.id ? "Удаляем..." : "Удалить"}
-                      </button>
+                      </button>}
                     </div>
 
                     <dl className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4">

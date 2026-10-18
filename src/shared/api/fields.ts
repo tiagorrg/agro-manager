@@ -9,7 +9,8 @@ export const fetchFieldDetail = (id: string, seasonId?: string) => apiClient.get
 export interface UpdateFieldInput {
   name?: string;
   area?: number;
-  cadastralNumber?: string;
+  cadastralNumber?: string | null;
+  coordinates?: Field["coordinates"];
 }
 
 export const updateField = async (id: string, data: UpdateFieldInput): Promise<Field> => {

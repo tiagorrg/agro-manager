@@ -3,6 +3,7 @@ import {
   mutateDemoSnapshot,
   exportLegacyBackup,
   SNAPSHOT_KEY,
+  BACKUP_KEY,
 } from "./storage";
 import { createDemoSeed, LEGACY_FIELDS, LEGACY_OPERATIONS } from "./seed";
 
@@ -253,4 +254,15 @@ test("ambiguous 2027 legacy date blocks migration and never moves current crop o
   expect(result.legacyBackup).toBe(raw);
   expect(localStorage.getItem("agro_demo_v1:operations")).toBe(raw);
   expect(localStorage.getItem(SNAPSHOT_KEY)).toBeNull();
+});
+
+test('corrupt v2 retains an already saved legacy backup when original v1 keys are absent', () => {
+  localStorage.setItem(SNAPSHOT_KEY, 'broken-original');
+  localStorage.setItem(BACKUP_KEY, '{"original":"данные"}');
+  localStorage.setItem('agro_demo_v1:document_templates', 'original-template');
+  const result = readDemoSnapshot();
+  expect(result.error?.legacyBackup).toBe('{"original":"данные"}');
+  expect(result.legacyBackup).toBe('{"original":"данные"}');
+  expect(localStorage.getItem(SNAPSHOT_KEY)).toBe('broken-original');
+  expect(localStorage.getItem('agro_demo_v1:document_templates')).toBe('original-template');
 });

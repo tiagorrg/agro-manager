@@ -1,111 +1,120 @@
 import { useState } from "react";
-import { updateField } from "../shared/api/fields";
-import type { Field } from "../entities/field/types";
-
-interface Props {
-  field: Field;
-  onClose: () => void;
-  onSave: (updated: Field) => void;
-}
-
-export default function FieldEditModal({ field, onClose, onSave }: Props) {
-  const [name, setName] = useState(field.name);
-  const [area, setArea] = useState(String(field.area));
-  const [cadastralNumber, setCadastralNumber] = useState(field.cadastralNumber ?? "");
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSaving(true);
-    setError(null);
-    try {
-      const updated = await updateField(field.id, {
-        name: name.trim(),
-        area: parseFloat(area),
-        cadastralNumber: cadastralNumber.trim() || undefined,
-      });
-      onSave(updated);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Ошибка сохранения");
-      setSaving(false);
-    }
-  };
-
+import { createField, updateField } from "../shared/api/fields";
+import type { Field, FieldCoordinates } from "../entities/field/types";
+import ProductionForm, { FormInput, FormModal } from "./ProductionForm";
+function boundaryText(coordinates: FieldCoordinates | null | undefined) {
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/30"
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
-    >
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm mx-4 p-6">
-        <div className="flex items-center justify-between mb-5">
-          <h2 className="text-base font-semibold text-gray-800">Редактировать поле</h2>
-          <button
-            onClick={onClose}
-            className="w-7 h-7 flex items-center justify-center rounded-md text-gray-400 hover:bg-gray-100 transition-colors text-lg leading-none"
-            aria-label="Закрыть"
-          >
-            ×
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <div>
-            <label className="block text-xs font-medium text-gray-600 mb-1">Название</label>
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-              className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-gray-600 mb-1">Площадь, га</label>
-            <input
-              type="number"
-              step="0.1"
-              min="0"
-              value={area}
-              onChange={(e) => setArea(e.target.value)}
-              required
-              className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-gray-600 mb-1">
-              Кадастровый номер (опц.)
-            </label>
-            <input
-              type="text"
-              value={cadastralNumber}
-              onChange={(e) => setCadastralNumber(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500"
-            />
-          </div>
-
-          {error && <p className="text-xs text-red-500">{error}</p>}
-
-          <div className="flex gap-2 justify-end pt-1">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
-            >
-              Отмена
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="px-4 py-2 text-sm font-medium text-white bg-green-primary rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50"
-            >
-              {saving ? "Сохранение..." : "Сохранить"}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+    coordinates?.coordinates
+      .map((ring) => ring.map(([lon, lat]) => `${lat} ${lon}`).join("\n"))
+      .join("\n\n") ?? ""
+  );
+}
+/** The operator enters latitude/longitude; the API receives closed GeoJSON rings. */
+function parseBoundary(text: string): FieldCoordinates {
+  const coordinates: [number, number][][] = [];
+  for (const contour of text.trim().split(/\n\s*\n/)) {
+    const points: [number, number][] = [];
+    for (const line of contour.split("\n")) {
+      const values = line.trim().split(/[;\s]+/);
+      const [lat, lon] = values.map((value) => Number(value.replace(",", ".")));
+      if (
+        values.length !== 2 ||
+        !values.every((value) => /^-?\d+(?:[.,]\d+)?$/.test(value)) ||
+        !Number.isFinite(lat) ||
+        !Number.isFinite(lon) ||
+        Math.abs(lat) > 90 ||
+        Math.abs(lon) > 180
+      )
+        throw new Error(
+          "Укажите широту от −90 до 90 и долготу от −180 до 180, по одной паре на строку",
+        );
+      points.push([lon, lat]);
+    }
+    if (new Set(points.map((point) => point.join(","))).size < 3)
+      throw new Error("Для каждого контура нужны минимум три разные вершины");
+    if (
+      points[0][0] !== points[points.length - 1][0] ||
+      points[0][1] !== points[points.length - 1][1]
+    )
+      points.push([...points[0]]);
+    coordinates.push(points);
+  }
+  return { type: "Polygon", coordinates };
+}
+export default function FieldEditModal({
+  field,
+  onClose,
+  onSave,
+}: {
+  field?: Field;
+  onClose: () => void;
+  onSave: (value: Field) => void;
+}) {
+  const [name, setName] = useState(field?.name ?? "");
+  const [area, setArea] = useState(String(field?.area ?? ""));
+  const [cadastral, setCadastral] = useState(field?.cadastralNumber ?? "");
+  const initialBoundary = boundaryText(field?.coordinates);
+  const [boundary, setBoundary] = useState(initialBoundary);
+  return (
+    <FormModal>
+      <ProductionForm
+        title={field ? "Редактировать поле" : "Создать поле"}
+        onCancel={onClose}
+        onSubmit={async () => {
+          const coordinates =
+            field && boundary === initialBoundary
+              ? field.coordinates
+              : parseBoundary(boundary);
+          const input = {
+            name: name.trim(),
+            area: Number(area),
+            cadastralNumber: cadastral.trim() || null,
+            coordinates,
+          };
+          onSave(
+            field
+              ? await updateField(field.id, input)
+              : await createField(input),
+          );
+        }}
+      >
+        <FormInput
+          label="Название поля"
+          required
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+        <FormInput
+          label="Площадь, га"
+          type="number"
+          step="any"
+          required
+          value={area}
+          onChange={(e) => setArea(e.target.value)}
+        />
+        <FormInput
+          label="Кадастровый номер"
+          value={cadastral}
+          onChange={(e) => setCadastral(e.target.value)}
+        />
+        <label className="grid gap-1 text-sm">
+          Граница поля
+          <textarea
+            required={!field}
+            rows={5}
+            value={boundary}
+            onChange={(e) => setBoundary(e.target.value)}
+            placeholder={"46.26 39.53\n46.26 39.54\n46.27 39.54"}
+            className="w-full rounded-lg border p-2 text-sm"
+          />
+        </label>
+        <p className="text-xs text-gray-500">
+          Широта и долгота, одна вершина на строку. Укажите минимум три вершины:
+          контур замкнётся автоматически. Отделяйте внутренние контуры пустой
+          строкой. При редактировании можно оставить существующую границу без
+          изменений.
+        </p>
+      </ProductionForm>
+    </FormModal>
   );
 }

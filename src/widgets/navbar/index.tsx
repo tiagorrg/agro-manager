@@ -13,6 +13,7 @@ const NAV_LINKS = [
   { to: "/operations", label: "Журнал"     },
   { to: "/documents",  label: "Документы"  },
   { to: "/reports",    label: "Отчёты"    },
+  { to: "/reference-data", label: "Справочники" },
 ];
 
 const ROLE_LABELS: Record<string, string> = {
@@ -74,7 +75,7 @@ export default function Navbar() {
         </NavLink>
 
         {/* Ссылки */}
-        <ul className="hidden md:flex items-center gap-1">
+        <ul className="hidden xl:flex items-center gap-1">
           {NAV_LINKS.map(({ to, label }) => (
             <li key={to}>
               <NavLink
@@ -100,7 +101,7 @@ export default function Navbar() {
         </ul>
 
         {/* Пользователь */}
-        <div className="ml-auto hidden md:flex items-center gap-3">
+        <div className="ml-auto hidden xl:flex items-center gap-3">
           <span className="text-sm text-gray-700 font-medium">{user?.name}</span>
           <span className="text-xs text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">
             {ROLE_LABELS[user?.role ?? "guest"] ?? "Гость"}
@@ -117,7 +118,7 @@ export default function Navbar() {
         <button
           type="button"
           onClick={() => setMenuOpen((open) => !open)}
-          className="ml-auto md:hidden w-10 h-10 inline-flex items-center justify-center rounded-lg text-gray-700 hover:bg-gray-100 transition-colors"
+          className="ml-auto xl:hidden w-10 h-10 inline-flex items-center justify-center rounded-lg text-gray-700 hover:bg-gray-100 transition-colors"
           aria-label={menuOpen ? "Закрыть меню" : "Открыть меню"}
           aria-expanded={menuOpen}
         >
@@ -131,7 +132,7 @@ export default function Navbar() {
       </nav>
 
       <div
-        className={`fixed inset-0 z-[1100] md:hidden transition ${
+        className={`fixed inset-0 z-[1100] xl:hidden transition ${
           menuOpen ? "pointer-events-auto" : "pointer-events-none"
         }`}
         aria-hidden={!menuOpen}
