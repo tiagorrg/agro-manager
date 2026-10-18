@@ -54,31 +54,10 @@ async function getForSeason(client, id, seasonId) {
       .rows[0] || null
   );
 }
-async function operationsForPlanting(client, plantingId) {
-  return (
-    await client.query(
-      `SELECT o.*,p.field_id,p.season_id,p.crop_id,
- c.name AS crop_name,c.code AS crop_code,c.vegetation_period,c.planned_yield AS crop_planned_yield,
- COALESCE((SELECT jsonb_agg(jsonb_build_object('id',e.id,'name',e.name,'type',e.type,'model',e.model,'reg_number',e.reg_number) ORDER BY e.id)
- FROM core.operation_equipment oe JOIN core.equipment e ON e.id=oe.equipment_id WHERE oe.operation_id=o.id),'[]'::jsonb) AS equipment_list
- FROM core.operations o JOIN core.plantings p ON p.id=o.planting_id JOIN core.crops c ON c.id=p.crop_id
- WHERE o.planting_id=$1 ORDER BY o.planned_date,o.id`,
-      [plantingId],
-    )
-  ).rows;
-}
-async function harvestsForPlanting(client, plantingId) {
-  return (
-    await client.query(
-      `SELECT h.*,p.field_id,p.season_id,p.crop_id,
- c.name AS crop_name,c.code AS crop_code,c.vegetation_period,c.planned_yield AS crop_planned_yield,
- h.gross_t*10/h.harvested_area AS yield
- FROM core.harvests h JOIN core.plantings p ON p.id=h.planting_id JOIN core.crops c ON c.id=p.crop_id
- WHERE h.planting_id=$1 ORDER BY h.date,h.id`,
-      [plantingId],
-    )
-  ).rows;
-}
+const operationsForPlanting = (client, plantingId) =>
+  require('./operationsRepository').list(client, { plantingId });
+const harvestsForPlanting = (client, plantingId) =>
+  require('./harvestsRepository').list(client, { plantingId });
 Object.assign(module.exports, {
   listForSeason,
   getForSeason,

@@ -1,17 +1,12 @@
-const harvests = require('../data/harvests');
-const fields = require('../data/fields');
-const crops = require('../data/crops');
-
-function enrich(h) {
-  return {
-    ...h,
-    field: fields.find(f => f.id === h.fieldId) || null,
-    crop: crops.find(c => c.id === h.cropId) || null,
-  };
-}
-
-exports.getAll = (req, res) => {
-  let result = harvests;
-  if (req.query.fieldId) result = result.filter(h => h.fieldId === req.query.fieldId);
-  res.json(result.map(enrich));
-};
+const { createHarvestsService } = require('../services/core/harvestsService');
+const service = req => createHarvestsService({ db: req.app.locals.db });
+exports.getAll = async (req, res) =>
+  res.json(await service(req).list(req.query));
+exports.getById = async (req, res) =>
+  res.json(await service(req).get(req.params.id));
+exports.create = async (req, res) =>
+  res.status(201).json(await service(req).create(req.body));
+exports.update = async (req, res) =>
+  res.json(await service(req).update(req.params.id, req.body));
+exports.remove = async (req, res) =>
+  res.json(await service(req).remove(req.params.id));
