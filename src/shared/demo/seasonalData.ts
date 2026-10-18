@@ -530,7 +530,7 @@ export function mutateEntity(
   const row: { id: string } & Record<string, unknown> = {
     ...(current ?? defaults[entity]),
     ...valid,
-    id: current?.id ?? newId(rows, entity),
+    id: current?.id ?? newId(),
   };
   for (const key of ["area", "plannedYield", "grossHarvest", "harvestedArea"])
     if (typeof row[key] === "number") row[key] = round4(row[key] as number);
@@ -549,8 +549,14 @@ export function mutateEntity(
     return projectHarvest(d, findById(d.harvests, row.id));
   return row;
 }
-function newId(rows: Array<{ id: string }>, prefix: string) {
-  let i = 1;
-  while (rows.some((r) => r.id === `demo-${prefix}-${i}`)) i++;
-  return `demo-${prefix}-${i}`;
+function newId(): string {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  // Older browser contexts still expose cryptographically secure random bytes.
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }

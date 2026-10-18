@@ -1411,6 +1411,8 @@ git commit --amend --no-edit
 `mutateDemoSnapshot(fn)` выполняет синхронное изменение копии, проверяет весь набор
 и сохраняет одним `localStorage.setItem("agro_demo_v2:database", ...)` (version 2).
 В снимке сохраняются все семь редактируемых сущностей. При ошибке данные не сбрасываются.
+Новые записи получают UUID v4 через Web Crypto (randomUUID либо getRandomValues);
+старые ID сохраняются. Удаление и повторное создание не оживляет старый URL.
 
 До переноса v1 сохраняется `agro_demo_v2:legacy_backup`. Одна исходная строка
 скачивается через `exportLegacyBackup(): Blob` без изменений (включая `broken{`);

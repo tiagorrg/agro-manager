@@ -1,3 +1,4 @@
+import { webcrypto } from "crypto";
 import { demoRequest } from "./api";
 import { readDemoSnapshot } from "./storage";
 import type { Field } from "../../entities/field/types";
@@ -9,6 +10,19 @@ import type { DashboardData } from "../api/dashboard";
 import type { ReportsData } from "../api/reports";
 const write = <T>(path: string, data: unknown, method = "POST") =>
   demoRequest<T>(path, { method, body: JSON.stringify(data) });
+// CRA's Jest environment omits Web Crypto; use Node's real implementation.
+const originalCrypto = Object.getOwnPropertyDescriptor(globalThis, "crypto");
+beforeAll(() =>
+  Object.defineProperty(globalThis, "crypto", {
+    value: webcrypto,
+    configurable: true,
+  }),
+);
+afterAll(() => {
+  if (originalCrypto)
+    Object.defineProperty(globalThis, "crypto", originalCrypto);
+  else Reflect.deleteProperty(globalThis, "crypto");
+});
 beforeEach(() => localStorage.clear());
 async function setup() {
   const field = await write<Field>("/fields", { name: "Новое поле", area: 10 });
@@ -270,13 +284,13 @@ test("default season tie uses id ASC, legacy create remains supported, historica
     dateStart: "2029-01-01",
     dateEnd: "2029-12-31",
   });
-  await write("/seasons", {
+  const second = await write<Season>("/seasons", {
     name: "B",
     dateStart: "2029-01-01",
     dateEnd: "2029-12-31",
   });
   const fields = await demoRequest<Field[]>("/fields");
-  expect(fields[0].seasonId).toBe(first.id);
+  expect(fields[0].seasonId).toBe([first.id, second.id].sort()[0]);
   expect(fields[0].currentCrop).toBeNull();
   expect(await demoRequest(`/operations/${legacy.id}`)).toMatchObject({
     cropId: "crp1",
@@ -490,4 +504,48 @@ test("no seasons means empty seasonal lists but physical catalogue and report to
   const report = await demoRequest<ReportsData>("/reports");
   expect(report.totals.fields).toBe(10);
   expect(report.filters.seasonId).toBeNull();
+});
+
+test("new entity IDs are UUIDs and deleted entity URLs never address replacements", async () => {
+  const first = await write<Field>("/fields", { name: "Первое", area: 1 });
+  await demoRequest(`/fields/${first.id}`, { method: "DELETE" });
+  const replacement = await write<Field>("/fields", {
+    name: "Другое",
+    area: 1,
+  });
+  expect(replacement.id).not.toBe(first.id);
+  const uuidV4 =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+  expect(first.id).toMatch(uuidV4);
+  expect(replacement.id).toMatch(uuidV4);
+  await expect(demoRequest(`/fields/${first.id}`)).rejects.toMatchObject({
+    status: 404,
+  });
+  expect(await demoRequest(`/fields/${replacement.id}`)).toMatchObject({
+    name: "Другое",
+  });
+  // Migration and reads preserve legacy identities independently of new UUIDs.
+  expect(await demoRequest("/fields/field1")).toMatchObject({ id: "field1" });
+  expect(await demoRequest("/operations/op1")).toMatchObject({ id: "op1" });
+});
+
+test("UUID generation also works with secure random bytes when randomUUID is unavailable", async () => {
+  Object.defineProperty(globalThis, "crypto", {
+    value: { getRandomValues: webcrypto.getRandomValues.bind(webcrypto) },
+    configurable: true,
+  });
+  try {
+    const field = await write<Field>("/fields", {
+      name: "Совместимый UUID",
+      area: 1,
+    });
+    expect(field.id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+    );
+  } finally {
+    Object.defineProperty(globalThis, "crypto", {
+      value: webcrypto,
+      configurable: true,
+    });
+  }
 });
