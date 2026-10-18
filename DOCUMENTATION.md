@@ -1,7 +1,7 @@
 # AgroScope — Документация проекта
 
 > Дипломный проект. Веб-система управления сельскохозяйственными угодьями.
-> Базовое описание — май 2026; PostgreSQL-инфраструктура и запуск обновлены **18 октября 2026**. Схема `core` и учебный seed выполнены на C02, SQL-правила и аудит — на C03; C04 подключает SQL CRUD справочников, полей и посевов; C05 — операции, назначения техники и сборы урожая. Dashboard/reports/recommendations и источник данных документов остаются на прежнем источнике до C06.
+> Базовое описание — май 2026; PostgreSQL-инфраструктура и запуск обновлены **18 октября 2026**. Схема `core` и учебный seed выполнены на C02, SQL-правила и аудит — на C03; C04 подключает SQL CRUD справочников, полей и посевов; C05 — операции, назначения техники и сборы урожая. C06 подключает сезонные dashboard/reports/recommendations и асинхронный DOCX к PostgreSQL. Frontend/demo и сквозная приёмка остаются последующими этапами.
 
 ---
 
@@ -119,7 +119,7 @@ agro-manager/
 │       │   ├── fieldsController.js
 │       │   ├── operationsController.js
 │       │   └── harvestsController.js
-│       └── data/                 # in-memory данные
+│       └── data/                 # legacy seed, предприятие и DOCX-метаданные
 │           ├── fields.js
 │           ├── crops.js
 │           ├── operations.js
@@ -531,7 +531,9 @@ Express API. Вместо этого `shared/api/client.ts` передает JSO
 ```ts
 interface DashboardData {
   totalArea: number;
-  areaTrend: number;
+  areaTrend: number | null; // backend C06, frontend DTO обновляется в C07/C08
+  seasonHarvest: number;
+  hasSeasonHarvestData: boolean;
   activeFields: number;
   harvestForecast: number;
   harvestTrend: number | null;
@@ -834,21 +836,22 @@ PUT — частичный, смена plantingId запрещена с 422; DEL
 | Поле | Логика |
 |---|---|
 | `totalArea` | Сумма `field.area` по всем полям |
-| `areaTrend` | Статическое `5.0` (демо) |
-| `activeFields` | `fields.length` |
-| `cropsDistribution` | Группировка по культуре → `{ crop, area, percentage }[]` |
+| `areaTrend` | `null`: подтверждённого прироста площади нет |
+| `activeFields` | Число физических полей с посевом выбранного сезона |
+| `cropsDistribution` | Площадь посевов по культуре; остаток физических площадей — «Не засеяно» |
 | `recentOperations` | Последние 5 по дате убыв., с `fieldName` |
-| `yieldByYear` | `{ year, totalGross }[]` из таблицы урожаев |
-| `harvestForecast` | `totalGross` последнего года |
-| `harvestTrend` | `(lastYear - prevYear) / prevYear * 100` |
-| `completedOps` | `operations.filter(op => op.status === 'Факт').length` |
-| `completedOpsPercent` | `(completedOps / totalOps) * 100` |
+| `yieldByYear` | История сборов до выбранного сезона включительно, year — год окончания сезона |
+| `harvestForecast` | Последний известный сбор этой истории; legacy-ключ, без прогнозной модели |
+| `seasonHarvest` / `hasSeasonHarvestData` | Сумма тонн выбранного сезона / наличие хотя бы одной записи сбора |
+| `harvestTrend` | `(lastYear - prevYear) / prevYear * 100`; без предыдущего ненулевого сбора — null |
+| `completedOps` | Только `calendarStatus === 'Выполнено'` выбранного сезона |
+| `completedOpsPercent` | `(completedOps / totalOps) * 100`; без операций — 0 |
 
 ---
 
 ### 6.4 Слой данных (data)
 
-C01 подготовил pool, транзакции и SQL runner; C02 — десять таблиц `core` и seed; C03 — межтабличные правила и аудит; C04 — SQL CRUD полей/культур/сезонов/посевов/техники; C05 — SQL CRUD операций, назначений техники и сборов. Dashboard/reports/recommendations и источник данных документов пока читают **in-memory** CommonJS-массивы. Полная миграция приложения ещё не завершена. Массивы сохраняются как источник seed; отдельный frontend demo-набор в этот перенос не входит.
+C01 подготовил pool, транзакции и SQL runner; C02 — десять таблиц `core` и seed; C03 — межтабличные правила и аудит; C04 — SQL CRUD полей/культур/сезонов/посевов/техники; C05 — SQL CRUD операций, назначений техники и сборов. C06 переводит dashboard/reports/recommendations и данные DOCX на PostgreSQL, с одним REPEATABLE READ READ ONLY snapshot на запрос; только template metadata и статические реквизиты предприятия сохраняют прежнее хранение. Полная миграция приложения ещё не завершена. Массивы сохраняются как источник seed; отдельный frontend demo-набор в этот перенос не входит.
 
 #### `data/fields.js` — Поля
 
@@ -981,17 +984,23 @@ GET list/detail, POST 201, partial PUT, DELETE. Фильтры списка: `se
 Обе фабрики сервисов предоставляют `createInTransaction(client,inputWithId)` и
 `getStoredInTransaction(client,id)` для последующего XML: caller ID и client,
 без вложенной транзакции; физические camelCase данные, точные decimal-строки сбора
-и ISO DATE. Недоступная БД даёт 503, перехода на массивы нет. C06 consumers пока
-читают прежний источник, frontend/demo к сезонному CRUD на этом этапе не переводились.
+и ISO DATE. Недоступная БД даёт 503, перехода на массивы нет. C06 consumers также
+читают PostgreSQL; frontend/demo к сезонному CRUD на этом этапе не переводились.
 
 ### GET /dashboard
+Принимает seasonId, по умолчанию — максимальный dateEnd/id ASC. Физическая площадь
+не зависит от наличия посевов. При `hasSeasonHarvestData=false` интерфейс C08 должен
+показать «Нет данных по урожаю»; `true` и `seasonHarvest=0` — зарегистрированный ноль.
+Подпись legacy `harvestForecast` в C08 — «Последний известный сбор».
 Возвращает агрегированные метрики для дашборда:
 ```jsonc
 {
   "totalArea": 300.5,
-  "areaTrend": 5.0,
+  "areaTrend": null,
   "activeFields": 3,
-  "harvestForecast": 201.9,    // т, за последний год
+  "seasonHarvest": 0,
+  "hasSeasonHarvestData": false,
+  "harvestForecast": 201.9,    // т, последний известный исторический сбор
   "harvestTrend": -5.2,        // % к предыдущему году
   "completedOps": 9,
   "completedOpsPercent": 69.2,
@@ -1007,6 +1016,18 @@ GET list/detail, POST 201, partial PUT, DELETE. Фильтры списка: `se
   ]
 }
 ```
+
+### GET /reports и GET /recommendations (C06)
+
+Оба принимают seasonId и читают SQL через переданный db; явный отсутствующий сезон
+даёт 404, без сезонов возвращаются пустые сезонные данные. Отчёты сохраняют scope,
+fieldId и dateFrom/dateTo, считают завершёнными только «Выполнено» и показывают
+историческую культуру посева. Средняя урожайность поля взвешенная:
+`SUM(gross_t) × 10 / SUM(harvested_area)`; отсутствие строк не подменяется нулём.
+Рекомендации сохраняют прежние лимиты/приоритеты: плановая просрочка, начатые работы,
+отсутствие плана, ближайшие работы. Сегодня определяется по Москве, возраст начатой
+работы — по actualDate при наличии. Завершённому сезону не выдаются upcoming/no_plan;
+погодный блок остаётся текущим.
 
 ### GET /documents/templates
 Возвращает список загруженных DOCX-шаблонов и справочник типов:
@@ -1056,9 +1077,17 @@ GET list/detail, POST 201, partial PUT, DELETE. Фильтры списка: `se
 Генерирует и сразу возвращает готовый `.docx`.
 
 Режимы:
-- `single_document` → `{ templateId, mode: "by_operation", operationId }`
-- `registry_document` → `{ templateId, mode: "by_day", date, fieldId? }`
-- `registry_document` → `{ templateId, mode: "by_period", dateFrom, dateTo, fieldId? }`
+- `single_document` → `{ templateId, mode: "by_operation", operationId, seasonId? }`
+- `registry_document` → `{ templateId, mode: "by_day", date, fieldId?, seasonId? }`
+- `registry_document` → `{ templateId, mode: "by_period", dateFrom, dateTo, fieldId?, seasonId? }`
+
+Данные разрешаются асинхронно в одной read-only транзакции: controller передаёт
+`app.locals.db` в `generateDocument(payload,{db})`, тот ожидает
+`resolveDocumentData({db,...})` до рендера. Registry использует явный/последний сезон,
+дату/диапазон и поле совместно. Single остаётся доступным по operationId без
+сезонного ограничения, если seasonId не передан; явный сезон проверяется.
+Токены техники single/registry объединяют полный отсортированный по ID список через
+`; `, сохраняя одну строку на операцию. Заголовки скачивания и хранение шаблонов прежние.
 
 Важно:
 - для реестров в первой итерации берутся только операции со статусом `calendarStatus === "Выполнено"`;

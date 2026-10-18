@@ -54,9 +54,9 @@ exports.deleteTemplate = async (req, res) => {
   }
 };
 
-exports.generateDocument = async (req, res) => {
+exports.generateDocument = async (req, res, next) => {
   try {
-    const generated = await generateDocument(req.body || {});
+    const generated = await generateDocument(req.body || {}, { db: req.app.locals.db });
 
     res.setHeader('Content-Type', DOCX_CONTENT_TYPE);
     res.setHeader('Content-Disposition', `attachment; filename="${generated.fileName}"`);
@@ -66,6 +66,6 @@ exports.generateDocument = async (req, res) => {
 
     return res.status(200).send(generated.buffer);
   } catch (error) {
-    return sendError(res, error);
+    return next(error);
   }
 };

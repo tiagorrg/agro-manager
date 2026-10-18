@@ -78,7 +78,7 @@ async function removeTemplate(templateId) {
   return deleteTemplate(templateId);
 }
 
-async function generateDocument(payload) {
+async function generateDocument(payload, { db }) {
   const { templateId, mode, operationId, date, dateFrom, dateTo, fieldId } = payload || {};
 
   if (!templateId) {
@@ -94,7 +94,9 @@ async function generateDocument(payload) {
     });
   }
 
-  const documentData = resolveDocumentData({
+  const documentData = await resolveDocumentData({
+    db,
+    seasonId: payload.seasonId,
     template,
     mode,
     operationId,

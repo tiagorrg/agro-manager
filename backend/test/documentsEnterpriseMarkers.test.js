@@ -1,5 +1,10 @@
 const assert = require('node:assert/strict');
-const test = require('node:test');
+const { test, beforeEach, after } = require('node:test');
+const { resetTestDatabase, closeTestDatabase } = require('./helpers/testDatabase');
+const { seedSeasonFixture } = require('./helpers/seasonFixture');
+let db;
+beforeEach(async () => { db = await resetTestDatabase(); await seedSeasonFixture(db); });
+after(closeTestDatabase);
 
 const { resolveDocumentData } = require('../src/services/documents/documentDataResolver');
 const { getAvailableTokensForType, TEMPLATE_TYPES } = require('../src/services/documents/templateDictionary');
@@ -24,14 +29,15 @@ test('registry document catalog exposes enterprise and signer tokens', () => {
   });
 });
 
-test('registry document data includes enterprise and responsible employees', () => {
-  const payload = resolveDocumentData({
+test('registry document data includes enterprise and responsible employees', async () => {
+  const payload = await resolveDocumentData({
+    db, seasonId: 'old',
     template: {
       name: 'Акт выполненных полевых работ',
       type: TEMPLATE_TYPES.REGISTRY,
     },
     mode: 'by_day',
-    date: '2026-06-09',
+    date: '2025-06-09',
   });
 
   assert.equal(payload.enterprise_name, 'КФХ "Теплый стан"');
