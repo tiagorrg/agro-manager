@@ -109,3 +109,35 @@ private IPC закрывает только его spawned child, сохраня
 5. XML import/export, учебный SQL-каталог, ER-артефакт и OLAP ещё не реализованы C09.
    Следующая задача — по утверждённому плану. Эта приёмка не означает deployment
    или production acceptance.
+
+## После ревью C09: round1
+
+R1: редакторы и подтверждения FieldDetail принадлежат отдельному keyed view
+(fieldId, seasonId). Смена поля/сезона размонтирует старые диалоги; поздние callbacks
+не меняют новые диалоги. Позднее удаление физического поля не навигирует из уже
+сменённого view. Проверены отложенные save посева/сбора, discard delete target,
+поздние delete callbacks и смена маршрута поля.
+
+R2: test-only supervisor теперь координирует start/restart/shutdown. SIGTERM/SIGINT
+синхронно запрещают будущий spawn и прерывают readiness; cleanup ждёт pending
+preparation/stop и закрывает own controller/identity после них. Startup failure
+проходит тот же cleanup. Детерминированные Node-тесты вызывают настоящую lifecycle
+координацию с управляемыми внешними I/O, без PostgreSQL и без main DB.
+
+R3: referenced-delete form case использует существующий crp1, требует именно409
+и проверяет неизменность сохранённой культуры. Ошибочный404 больше не считается PASS.
+
+| Повторная проверка | Результат |
+|---|---|
+| Focused frontend: seasonDialogs + ProductionForms | 18/18 PASS (7 новых lifecycle/dialog cases +11forms) |
+| `node --test scripts/startPostgresqlE2e.test.js` | 8/8 PASS: pending reset/seed, restart stop/readiness, startup/readiness failure, unexpected exit, repeated shutdown |
+| `npm run type-check` | PASS |
+| `npm run build:pages` | Compiled successfully |
+| PostgreSQL E2E на обновлённом supervisor | 2/2 PASS,15.4с |
+| Demo E2E на свежем static build | 5/5 PASS,12.9с |
+
+Режимы выполнены последовательно с тем же Chromium151 env override. Все прежние
+границы доказательства, включая F02 production index shutdown, сохраняются.
+ProductionForm/useSeasonData/backend services не менялись; полный frontend/backend
+suite повторно не запускался. Приведённые выше73/73 и104/104 относятся к полному
+исходному C09 срезу; исправленные области подтверждены focused и browser-проверками.

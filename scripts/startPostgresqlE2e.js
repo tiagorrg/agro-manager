@@ -32,11 +32,172 @@ async function restartOwnedBackend() {
         const result = JSON.parse(text);
         if (result.ok) resolve();
         else reject(new Error(result.error));
-      } catch (e) {
-        reject(e);
+      } catch (error) {
+        reject(error);
       }
     });
   });
+}
+
+/** Owns all transitions; shutdown cancels future spawns and awaits pending I/O before cleanup. */
+function createBackendSupervisor({
+  prepare,
+  spawnWorker,
+  waitUntilReady,
+  stopWorker,
+  cleanup,
+  signals = process,
+  onUnexpectedExit,
+  onShutdownError,
+}) {
+  const cancellation = new AbortController();
+  const expectedStops = new WeakSet();
+  const stopPromises = new WeakMap();
+  let child = null,
+    ready = false,
+    started = false,
+    stopping = false;
+  let pending = Promise.resolve();
+  let shutdownPromise;
+
+  function stopOwned(worker) {
+    if (stopPromises.has(worker)) return stopPromises.get(worker);
+    expectedStops.add(worker);
+    const stopped = Promise.resolve()
+      .then(() => stopWorker(worker))
+      .finally(() => {
+        if (child === worker) child = null;
+      });
+    stopPromises.set(worker, stopped);
+    return stopped;
+  }
+  function shutdown() {
+    if (shutdownPromise) return shutdownPromise;
+    // This happens synchronously when a signal arrives, before pending reset/stop can resume.
+    stopping = true;
+    ready = false;
+    cancellation.abort();
+    const stopped = child ? stopOwned(child) : Promise.resolve();
+    shutdownPromise = (async () => {
+      const [stopResult] = await Promise.allSettled([stopped, pending]);
+      try {
+        await cleanup();
+      } finally {
+        signals.off("SIGINT", handleSignal);
+        signals.off("SIGTERM", handleSignal);
+      }
+      if (stopResult.status === "rejected") throw stopResult.reason;
+    })();
+    return shutdownPromise;
+  }
+  function handleSignal() {
+    void shutdown().catch(onShutdownError);
+  }
+  signals.on("SIGINT", handleSignal);
+  signals.on("SIGTERM", handleSignal);
+
+  function enqueue(transition) {
+    const operation = pending.then(() => (stopping ? false : transition()));
+    // Shutdown waits for the internal transition, not its public failure-cleanup continuation.
+    pending = operation.catch(() => {});
+    return operation.catch(async (error) => {
+      if (stopping) return false;
+      try {
+        await shutdown();
+      } catch (cleanupError) {
+        onShutdownError(cleanupError);
+      }
+      throw error;
+    });
+  }
+  async function launch() {
+    if (stopping) return false;
+    const owned = spawnWorker();
+    child = owned;
+    owned.once("exit", (code) => {
+      if (child !== owned || expectedStops.has(owned) || stopping) return;
+      child = null;
+      onUnexpectedExit(code);
+      void shutdown().catch(onShutdownError);
+    });
+    owned.once("error", (error) => {
+      if (stopping) return;
+      onUnexpectedExit(error.code || "SPAWN_FAILED");
+      void shutdown().catch(onShutdownError);
+    });
+    await waitUntilReady(owned, cancellation.signal);
+    if (stopping) return false;
+    ready = true;
+    return true;
+  }
+  return {
+    get stopping() {
+      return stopping;
+    },
+    get ready() {
+      return ready;
+    },
+    start() {
+      if (stopping) return Promise.resolve(false);
+      if (started)
+        return Promise.reject(new Error("Supervisor already started"));
+      started = true;
+      return enqueue(async () => {
+        await prepare(cancellation.signal);
+        return stopping ? false : launch();
+      });
+    },
+    restart() {
+      if (stopping) return Promise.resolve(false);
+      if (!ready)
+        return Promise.reject(
+          new Error("Test backend is not ready to restart"),
+        );
+      ready = false;
+      return enqueue(async () => {
+        if (child) await stopOwned(child);
+        return stopping ? false : launch();
+      });
+    },
+    shutdown,
+  };
+}
+
+async function stopWorker(worker) {
+  if (worker.exitCode !== null || worker.signalCode || !worker.pid) return;
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      worker.kill("SIGKILL");
+      reject(new Error("Owned backend did not stop"));
+    }, 10000);
+    worker.once("exit", () => {
+      clearTimeout(timer);
+      resolve();
+    });
+    worker.kill("SIGTERM");
+  });
+}
+async function waitUntilReady(worker, signal) {
+  const deadline = Date.now() + 15000;
+  while (Date.now() < deadline) {
+    signal.throwIfAborted();
+    if (worker.exitCode !== null || worker.signalCode)
+      throw new Error("Test backend failed");
+    try {
+      const response = await fetch("http://127.0.0.1:3310/health/db", {
+        signal,
+      });
+      if (response.ok) {
+        await response.arrayBuffer();
+        return;
+      }
+      await response.arrayBuffer();
+    } catch (error) {
+      if (signal.aborted) throw error;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 150));
+  }
+  throw new Error("Test backend readiness timed out");
 }
 async function main() {
   // Reading env never selects the main DATABASE_URL for a test process.
@@ -48,153 +209,140 @@ async function main() {
   } = require("../backend/test/helpers/testDatabase");
   const { seedLegacy } = require("../backend/src/db/legacySeed");
   const manifest = require("../backend/db/seeds/legacy-manifest.json");
-  // This helper validates requested AND actual database names before any destructive statement.
   const token = randomUUID();
-  let child;
-  let stopping = false;
-  let restarting = false;
-  fs.mkdirSync(path.dirname(statePath), { recursive: true });
-  async function stopChild() {
-    if (!child || child.exitCode !== null) return;
-    const owned = child;
-    await new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
-        owned.kill("SIGKILL");
-        reject(new Error("Owned backend did not stop"));
-      }, 10000);
-      owned.once("exit", () => {
-        clearTimeout(timer);
-        resolve();
-      });
-      owned.kill("SIGTERM");
-    });
-  }
-  async function startChild() {
-    child = spawn(process.execPath, [__filename, "--backend"], {
-      cwd: root,
-      env: {
-        ...process.env,
-        DATABASE_URL: process.env.TEST_DATABASE_URL,
-        PORT: "3310",
-      },
-      stdio: "inherit",
-    });
-    child.on("exit", (code) => {
-      if (!stopping && !restarting) {
-        console.error("Owned test backend exited:", code);
-        process.exitCode = 1;
-        void shutdown();
-      }
-    });
-    const deadline = Date.now() + 15000;
-    while (Date.now() < deadline) {
-      if (child.exitCode !== null) throw new Error("Test backend failed");
-      try {
-        const response = await fetch("http://127.0.0.1:3310/health/db");
-        if (response.ok) {
-          await response.arrayBuffer();
-          return;
-        }
-      } catch {}
-      await new Promise((r) => setTimeout(r, 150));
-    }
-    throw new Error("Test backend readiness timed out");
-  }
+  const connections = new Set();
+  let lifecycle;
   const controller = net.createServer((socket) => {
-    let input = "";
+    connections.add(socket);
+    socket.once("close", () => connections.delete(socket));
+    let input = "",
+      handled = false;
     socket.setTimeout(20000, () => socket.destroy());
     socket.on("data", async (chunk) => {
+      if (handled) return;
       input += chunk;
       if (!input.includes("\n")) return;
+      handled = true;
       try {
         const command = JSON.parse(input);
         if (
           command.token !== token ||
           command.command !== "restart" ||
-          restarting ||
-          stopping
+          !lifecycle.ready ||
+          lifecycle.stopping
         )
           throw new Error("Rejected test supervisor command");
-        restarting = true;
-        await stopChild();
-        await startChild();
-        socket.end(JSON.stringify({ ok: true }));
-      } catch (e) {
-        socket.end(JSON.stringify({ ok: false, error: e.message }));
-      } finally {
-        restarting = false;
+        const restarted = await lifecycle.restart();
+        if (!socket.destroyed)
+          socket.end(
+            JSON.stringify({
+              ok: restarted,
+              error: restarted ? undefined : "Supervisor stopped",
+            }),
+          );
+      } catch (error) {
+        if (!socket.destroyed)
+          socket.end(JSON.stringify({ ok: false, error: error.message }));
       }
     });
     socket.on("error", () => {});
   });
-  async function shutdown() {
-    if (stopping) return;
-    stopping = true;
-    try {
-      await stopChild();
-    } catch {
-      process.exitCode = 1;
-    }
-    await new Promise((resolve) => controller.close(resolve));
+  async function cleanup() {
+    // Pending preparation/restart has settled before controller identity is removed.
+    for (const socket of connections) socket.destroy();
+    if (controller.listening)
+      await new Promise((resolve, reject) =>
+        controller.close((error) => (error ? reject(error) : resolve())),
+      );
     if (
       fs.existsSync(statePath) &&
       JSON.parse(fs.readFileSync(statePath, "utf8")).token === token
     )
       fs.unlinkSync(statePath);
   }
-  // Acquire the test supervisor identity and check the fixed port BEFORE resetting a DB.
-  // Interrupted Playwright runs can leave our socket file after the process has exited.
-  if (fs.existsSync(socketPath)) {
-    const old = JSON.parse(fs.readFileSync(statePath, "utf8"));
-    const stat = fs.lstatSync(socketPath);
-    if (
-      old.socket !== socketPath ||
-      typeof old.token !== "string" ||
-      !stat.isSocket() ||
-      stat.uid !== process.getuid()
-    )
-      throw new Error("Unknown E2E socket owner");
+  async function prepare(signal) {
+    fs.mkdirSync(path.dirname(statePath), { recursive: true });
+    if (fs.existsSync(socketPath)) {
+      const old = JSON.parse(fs.readFileSync(statePath, "utf8"));
+      const stat = fs.lstatSync(socketPath);
+      if (
+        old.socket !== socketPath ||
+        typeof old.token !== "string" ||
+        !stat.isSocket() ||
+        stat.uid !== process.getuid()
+      )
+        throw new Error("Unknown E2E socket owner");
+      await new Promise((resolve, reject) => {
+        const probe = net.createConnection(socketPath);
+        probe.on("connect", () => {
+          probe.destroy();
+          reject(new Error("E2E supervisor already active"));
+        });
+        probe.on("error", (error) =>
+          error.code === "ECONNREFUSED" ? resolve() : reject(error),
+        );
+      });
+      signal.throwIfAborted();
+      fs.unlinkSync(socketPath);
+      fs.unlinkSync(statePath);
+    }
+    signal.throwIfAborted();
     await new Promise((resolve, reject) => {
-      const probe = net.createConnection(socketPath);
-      probe.on("connect", () => {
-        probe.destroy();
-        reject(new Error("E2E supervisor already active"));
-      });
-      probe.on("error", (e) => {
-        if (e.code === "ECONNREFUSED") resolve();
-        else reject(e);
-      });
+      const probe = net.createServer();
+      probe.once("error", reject);
+      probe.listen(3310, "127.0.0.1", () => probe.close(resolve));
     });
-    fs.unlinkSync(socketPath);
-    fs.unlinkSync(statePath);
-  }
-  await new Promise((resolve, reject) => {
-    const probe = net.createServer();
-    probe.once("error", reject);
-    probe.listen(3310, "127.0.0.1", () => probe.close(resolve));
-  });
-  await new Promise((resolve, reject) => {
-    controller.once("error", reject);
-    controller.listen(socketPath, resolve);
-  });
-  fs.chmodSync(socketPath, 0o600);
-  fs.writeFileSync(statePath, JSON.stringify({ socket: socketPath, token }), {
-    mode: 0o600,
-  });
-  process.on("SIGINT", () => void shutdown());
-  process.on("SIGTERM", () => void shutdown());
-  const db = await resetTestDatabase();
-  try {
-    await db.withTransaction((client) => seedLegacy(client, manifest), {
-      isolation: "SERIALIZABLE",
+    signal.throwIfAborted();
+    await new Promise((resolve, reject) => {
+      controller.once("error", reject);
+      controller.listen(socketPath, resolve);
     });
-  } finally {
-    await closeTestDatabase();
+    signal.throwIfAborted();
+    fs.chmodSync(socketPath, 0o600);
+    fs.writeFileSync(statePath, JSON.stringify({ socket: socketPath, token }), {
+      mode: 0o600,
+    });
+    // Existing helper validates URL AND actual _test database before destructive statements.
+    try {
+      const db = await resetTestDatabase();
+      signal.throwIfAborted();
+      await db.withTransaction((client) => seedLegacy(client, manifest), {
+        isolation: "SERIALIZABLE",
+      });
+    } finally {
+      await closeTestDatabase();
+    }
   }
-  await startChild();
-  console.log("Owned PostgreSQL E2E backend ready on 3310 (verified _test DB)");
+  lifecycle = createBackendSupervisor({
+    prepare,
+    cleanup,
+    stopWorker,
+    waitUntilReady,
+    spawnWorker: () =>
+      spawn(process.execPath, [__filename, "--backend"], {
+        cwd: root,
+        env: {
+          ...process.env,
+          DATABASE_URL: process.env.TEST_DATABASE_URL,
+          PORT: "3310",
+        },
+        stdio: "inherit",
+      }),
+    onUnexpectedExit: (code) => {
+      console.error("Owned test backend exited:", code);
+      process.exitCode = 1;
+    },
+    onShutdownError: (error) => {
+      console.error("E2E shutdown failed:", error.code || error.message);
+      process.exitCode = 1;
+    },
+  });
+  if (await lifecycle.start())
+    console.log(
+      "Owned PostgreSQL E2E backend ready on 3310 (verified _test DB)",
+    );
 }
-module.exports = { restartOwnedBackend };
+module.exports = { restartOwnedBackend, createBackendSupervisor };
 async function backendWorker() {
   const value = process.env.TEST_DATABASE_URL;
   const url = new URL(value);

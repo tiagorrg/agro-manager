@@ -232,10 +232,22 @@ test("invalid boundary coordinates are rejected without creating field", async (
 });
 test("referenced deletion remains visible and does not announce success", async () => {
   const done = jest.fn();
+  const storedBefore = await demoRequest("/crops/crp1");
+  let rejectedStatus: number | undefined;
   show(
     <EntityDeleteDialog
       label="Пшеница"
-      onDelete={() => demoRequest("/crops/crop1", { method: "DELETE" })}
+      onDelete={async () => {
+        try {
+          return await demoRequest("/crops/crp1", { method: "DELETE" });
+        } catch (error) {
+          rejectedStatus =
+            error instanceof Error && "status" in error
+              ? Number(error.status)
+              : undefined;
+          throw error;
+        }
+      }}
       onDeleted={done}
       onCancel={cancel}
     />,
@@ -243,6 +255,8 @@ test("referenced deletion remains visible and does not announce success", async 
   fireEvent.click(screen.getByRole("button", { name: "Удалить" }));
   expect(await screen.findByTestId("error-message")).not.toBeEmptyDOMElement();
   expect(done).not.toHaveBeenCalled();
+  expect(rejectedStatus).toBe(409);
+  expect(await demoRequest("/crops/crp1")).toEqual(storedBefore);
 });
 test("reference forms create seasons crops and equipment", async () => {
   const saved = jest.fn();

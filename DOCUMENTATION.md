@@ -1554,3 +1554,26 @@ AGRO_E2E_CHROMIUM_PATH задаёт локальный бинарник при �
 Результаты и явные ограничения текущего запуска: [core-acceptance](docs/coursework/database/core-acceptance.md).
 C09 подтверждает основное сезонное приложение локально; XML, учебный SQL, ER-артефакт,
 OLAP и последующие контрольные задачи остаются отдельными этапами плана.
+
+
+### Исправления после ревью C09
+
+Карточка поля выделяет локальное состояние редакторов/подтверждений в keyed view
+по fieldId+seasonId. Смена сезона/поля закрывает старый диалог вместо переназначения
+на новый посев; отложенное сохранение старого view не закрывает новый диалог.
+Результат позднего удаления физического поля также проверяет активность view перед
+навигацией. Общие season store/useSeasonData/ProductionForm не менялись.
+
+`createBackendSupervisor` сериализует подготовку/start/restart. SIGTERM/SIGINT
+сразу выставляют stopping и прерывают readiness; остановка дожидается pending I/O,
+разделяет один stop promise собственного child и только затем очищает controller,
+его connections и token identity. После остановки continuation reset/seed/restart
+не создаёт новый process. Startup/readiness failure выполняет тот же cleanup.
+Детерминированные регрессии выполняются без подключения к БД:
+
+```bash
+node --test scripts/startPostgresqlE2e.test.js
+```
+
+Production index shutdown относится к отдельному F02; эти изменения касаются
+только E2E supervisor и не означают исправление production lifecycle.
