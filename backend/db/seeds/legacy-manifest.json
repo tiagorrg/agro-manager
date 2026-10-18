@@ -1,0 +1,1448 @@
+{
+  "version": 1,
+  "source": "backend/src/data only; independent from frontend demo",
+  "units": {
+    "area": "ha",
+    "mass": "t",
+    "yield": "centner/ha"
+  },
+  "reconstruction": "Educational reconstruction, not verified production facts. Seasons are explicit harvest-year mappings for this dataset only.",
+  "seasons": [
+    {
+      "id": "season2022",
+      "name": "2022",
+      "dateStart": "2021-09-01",
+      "dateEnd": "2022-12-31"
+    },
+    {
+      "id": "season2023",
+      "name": "2023",
+      "dateStart": "2022-09-01",
+      "dateEnd": "2023-12-31"
+    },
+    {
+      "id": "season2024",
+      "name": "2024",
+      "dateStart": "2023-09-01",
+      "dateEnd": "2024-12-31"
+    },
+    {
+      "id": "season2025",
+      "name": "2025",
+      "dateStart": "2024-09-01",
+      "dateEnd": "2025-12-31"
+    },
+    {
+      "id": "season2026",
+      "name": "2026",
+      "dateStart": "2025-09-01",
+      "dateEnd": "2026-12-31"
+    }
+  ],
+  "plantings": [
+    {
+      "id": "planting-field1-2022",
+      "fieldId": "field1",
+      "seasonId": "season2022",
+      "cropId": "crp1",
+      "area": 120.5,
+      "plannedYield": null,
+      "reconstruction": "area copied from legacy field; historical planned yield unknown, explicitly null"
+    },
+    {
+      "id": "planting-field2-2022",
+      "fieldId": "field2",
+      "seasonId": "season2022",
+      "cropId": "crp2",
+      "area": 85,
+      "plannedYield": null,
+      "reconstruction": "area copied from legacy field; historical planned yield unknown, explicitly null"
+    },
+    {
+      "id": "planting-field3-2022",
+      "fieldId": "field3",
+      "seasonId": "season2022",
+      "cropId": "crp1",
+      "area": 95,
+      "plannedYield": null,
+      "reconstruction": "area copied from legacy field; historical planned yield unknown, explicitly null"
+    },
+    {
+      "id": "planting-field4-2022",
+      "fieldId": "field4",
+      "seasonId": "season2022",
+      "cropId": "crp1",
+      "area": 101.7,
+      "plannedYield": null,
+      "reconstruction": "area copied from legacy field; historical planned yield unknown, explicitly null"
+    },
+    {
+      "id": "planting-field5-2022",
+      "fieldId": "field5",
+      "seasonId": "season2022",
+      "cropId": "crp2",
+      "area": 103.8,
+      "plannedYield": null,
+      "reconstruction": "area copied from legacy field; historical planned yield unknown, explicitly null"
+    },
+    {
+      "id": "planting-field6-2022",
+      "fieldId": "field6",
+      "seasonId": "season2022",
+      "cropId": "crp2",
+      "area": 98.6,
+      "plannedYield": null,
+      "reconstruction": "area copied from legacy field; historical planned yield unknown, explicitly null"
+    },
+    {
+      "id": "planting-field7-2022",
+      "fieldId": "field7",
+      "seasonId": "season2022",
+      "cropId": "crp1",
+      "area": 97.9,
+      "plannedYield": null,
+      "reconstruction": "area copied from legacy field; historical planned yield unknown, explicitly null"
+    },
+    {
+      "id": "planting-field8-2022",
+      "fieldId": "field8",
+      "seasonId": "season2022",
+      "cropId": "crp2",
+      "area": 76.3,
+      "plannedYield": null,
+      "reconstruction": "area copied from legacy field; historical planned yield unknown, explicitly null"
+    },
+    {
+      "id": "planting-field9-2022",
+      "fieldId": "field9",
+      "seasonId": "season2022",
+      "cropId": "crp1",
+      "area": 98.3,
+      "plannedYield": null,
+      "reconstruction": "area copied from legacy field; historical planned yield unknown, explicitly null"
+    },
+    {
+      "id": "planting-field10-2022",
+      "fieldId": "field10",
+      "seasonId": "season2022",
+      "cropId": "crp1",
+      "area": 44.6,
+      "plannedYield": null,
+      "reconstruction": "area copied from legacy field; historical planned yield unknown, explicitly null"
+    },
+    {
+      "id": "planting-field1-2023",
+      "fieldId": "field1",
+      "seasonId": "season2023",
+      "cropId": "crp1",
+      "area": 120.5,
+      "plannedYield": null,
+      "reconstruction": "area copied from legacy field; historical planned yield unknown, explicitly null"
+    },
+    {
+      "id": "planting-field2-2023",
+      "fieldId": "field2",
+      "seasonId": "season2023",
+      "cropId": "crp2",
+      "area": 85,
+      "plannedYield": null,
+      "reconstruction": "area copied from legacy field; historical planned yield unknown, explicitly null"
+    },
+    {
+      "id": "planting-field3-2023",
+      "fieldId": "field3",
+      "seasonId": "season2023",
+      "cropId": "crp1",
+      "area": 95,
+      "plannedYield": null,
+      "reconstruction": "area copied from legacy field; historical planned yield unknown, explicitly null"
+    },
+    {
+      "id": "planting-field4-2023",
+      "fieldId": "field4",
+      "seasonId": "season2023",
+      "cropId": "crp1",
+      "area": 101.7,
+      "plannedYield": null,
+      "reconstruction": "area copied from legacy field; historical planned yield unknown, explicitly null"
+    },
+    {
+      "id": "planting-field5-2023",
+      "fieldId": "field5",
+      "seasonId": "season2023",
+      "cropId": "crp2",
+      "area": 103.8,
+      "plannedYield": null,
+      "reconstruction": "area copied from legacy field; historical planned yield unknown, explicitly null"
+    },
+    {
+      "id": "planting-field6-2023",
+      "fieldId": "field6",
+      "seasonId": "season2023",
+      "cropId": "crp2",
+      "area": 98.6,
+      "plannedYield": null,
+      "reconstruction": "area copied from legacy field; historical planned yield unknown, explicitly null"
+    },
+    {
+      "id": "planting-field7-2023",
+      "fieldId": "field7",
+      "seasonId": "season2023",
+      "cropId": "crp1",
+      "area": 97.9,
+      "plannedYield": null,
+      "reconstruction": "area copied from legacy field; historical planned yield unknown, explicitly null"
+    },
+    {
+      "id": "planting-field8-2023",
+      "fieldId": "field8",
+      "seasonId": "season2023",
+      "cropId": "crp2",
+      "area": 76.3,
+      "plannedYield": null,
+      "reconstruction": "area copied from legacy field; historical planned yield unknown, explicitly null"
+    },
+    {
+      "id": "planting-field9-2023",
+      "fieldId": "field9",
+      "seasonId": "season2023",
+      "cropId": "crp1",
+      "area": 98.3,
+      "plannedYield": null,
+      "reconstruction": "area copied from legacy field; historical planned yield unknown, explicitly null"
+    },
+    {
+      "id": "planting-field10-2023",
+      "fieldId": "field10",
+      "seasonId": "season2023",
+      "cropId": "crp1",
+      "area": 44.6,
+      "plannedYield": null,
+      "reconstruction": "area copied from legacy field; historical planned yield unknown, explicitly null"
+    },
+    {
+      "id": "planting-field1-2024",
+      "fieldId": "field1",
+      "seasonId": "season2024",
+      "cropId": "crp1",
+      "area": 120.5,
+      "plannedYield": null,
+      "reconstruction": "area copied from legacy field; historical planned yield unknown, explicitly null"
+    },
+    {
+      "id": "planting-field2-2024",
+      "fieldId": "field2",
+      "seasonId": "season2024",
+      "cropId": "crp2",
+      "area": 85,
+      "plannedYield": null,
+      "reconstruction": "area copied from legacy field; historical planned yield unknown, explicitly null"
+    },
+    {
+      "id": "planting-field3-2024",
+      "fieldId": "field3",
+      "seasonId": "season2024",
+      "cropId": "crp1",
+      "area": 95,
+      "plannedYield": null,
+      "reconstruction": "area copied from legacy field; historical planned yield unknown, explicitly null"
+    },
+    {
+      "id": "planting-field4-2024",
+      "fieldId": "field4",
+      "seasonId": "season2024",
+      "cropId": "crp1",
+      "area": 101.7,
+      "plannedYield": null,
+      "reconstruction": "area copied from legacy field; historical planned yield unknown, explicitly null"
+    },
+    {
+      "id": "planting-field5-2024",
+      "fieldId": "field5",
+      "seasonId": "season2024",
+      "cropId": "crp2",
+      "area": 103.8,
+      "plannedYield": null,
+      "reconstruction": "area copied from legacy field; historical planned yield unknown, explicitly null"
+    },
+    {
+      "id": "planting-field6-2024",
+      "fieldId": "field6",
+      "seasonId": "season2024",
+      "cropId": "crp2",
+      "area": 98.6,
+      "plannedYield": null,
+      "reconstruction": "area copied from legacy field; historical planned yield unknown, explicitly null"
+    },
+    {
+      "id": "planting-field7-2024",
+      "fieldId": "field7",
+      "seasonId": "season2024",
+      "cropId": "crp1",
+      "area": 97.9,
+      "plannedYield": null,
+      "reconstruction": "area copied from legacy field; historical planned yield unknown, explicitly null"
+    },
+    {
+      "id": "planting-field8-2024",
+      "fieldId": "field8",
+      "seasonId": "season2024",
+      "cropId": "crp2",
+      "area": 76.3,
+      "plannedYield": null,
+      "reconstruction": "area copied from legacy field; historical planned yield unknown, explicitly null"
+    },
+    {
+      "id": "planting-field9-2024",
+      "fieldId": "field9",
+      "seasonId": "season2024",
+      "cropId": "crp1",
+      "area": 98.3,
+      "plannedYield": null,
+      "reconstruction": "area copied from legacy field; historical planned yield unknown, explicitly null"
+    },
+    {
+      "id": "planting-field10-2024",
+      "fieldId": "field10",
+      "seasonId": "season2024",
+      "cropId": "crp1",
+      "area": 44.6,
+      "plannedYield": null,
+      "reconstruction": "area copied from legacy field; historical planned yield unknown, explicitly null"
+    },
+    {
+      "id": "planting-field1-2025",
+      "fieldId": "field1",
+      "seasonId": "season2025",
+      "cropId": "crp1",
+      "area": 120.5,
+      "plannedYield": null,
+      "reconstruction": "area copied from legacy field; historical planned yield unknown, explicitly null"
+    },
+    {
+      "id": "planting-field2-2025",
+      "fieldId": "field2",
+      "seasonId": "season2025",
+      "cropId": "crp2",
+      "area": 85,
+      "plannedYield": null,
+      "reconstruction": "area copied from legacy field; historical planned yield unknown, explicitly null"
+    },
+    {
+      "id": "planting-field3-2025",
+      "fieldId": "field3",
+      "seasonId": "season2025",
+      "cropId": "crp1",
+      "area": 95,
+      "plannedYield": null,
+      "reconstruction": "area copied from legacy field; historical planned yield unknown, explicitly null"
+    },
+    {
+      "id": "planting-field4-2025",
+      "fieldId": "field4",
+      "seasonId": "season2025",
+      "cropId": "crp1",
+      "area": 101.7,
+      "plannedYield": null,
+      "reconstruction": "area copied from legacy field; historical planned yield unknown, explicitly null"
+    },
+    {
+      "id": "planting-field5-2025",
+      "fieldId": "field5",
+      "seasonId": "season2025",
+      "cropId": "crp2",
+      "area": 103.8,
+      "plannedYield": null,
+      "reconstruction": "area copied from legacy field; historical planned yield unknown, explicitly null"
+    },
+    {
+      "id": "planting-field6-2025",
+      "fieldId": "field6",
+      "seasonId": "season2025",
+      "cropId": "crp2",
+      "area": 98.6,
+      "plannedYield": null,
+      "reconstruction": "area copied from legacy field; historical planned yield unknown, explicitly null"
+    },
+    {
+      "id": "planting-field7-2025",
+      "fieldId": "field7",
+      "seasonId": "season2025",
+      "cropId": "crp1",
+      "area": 97.9,
+      "plannedYield": null,
+      "reconstruction": "area copied from legacy field; historical planned yield unknown, explicitly null"
+    },
+    {
+      "id": "planting-field8-2025",
+      "fieldId": "field8",
+      "seasonId": "season2025",
+      "cropId": "crp2",
+      "area": 76.3,
+      "plannedYield": null,
+      "reconstruction": "area copied from legacy field; historical planned yield unknown, explicitly null"
+    },
+    {
+      "id": "planting-field9-2025",
+      "fieldId": "field9",
+      "seasonId": "season2025",
+      "cropId": "crp1",
+      "area": 98.3,
+      "plannedYield": null,
+      "reconstruction": "area copied from legacy field; historical planned yield unknown, explicitly null"
+    },
+    {
+      "id": "planting-field10-2025",
+      "fieldId": "field10",
+      "seasonId": "season2025",
+      "cropId": "crp1",
+      "area": 44.6,
+      "plannedYield": null,
+      "reconstruction": "area copied from legacy field; historical planned yield unknown, explicitly null"
+    },
+    {
+      "id": "planting-field1-2026",
+      "fieldId": "field1",
+      "seasonId": "season2026",
+      "cropId": "crp1",
+      "area": 120.5,
+      "plannedYield": 48,
+      "reconstruction": "area copied from legacy field; current reference planned yield copied for season 2026"
+    },
+    {
+      "id": "planting-field2-2026",
+      "fieldId": "field2",
+      "seasonId": "season2026",
+      "cropId": "crp2",
+      "area": 85,
+      "plannedYield": 28,
+      "reconstruction": "area copied from legacy field; current reference planned yield copied for season 2026"
+    },
+    {
+      "id": "planting-field3-2026",
+      "fieldId": "field3",
+      "seasonId": "season2026",
+      "cropId": "crp1",
+      "area": 95,
+      "plannedYield": 48,
+      "reconstruction": "area copied from legacy field; current reference planned yield copied for season 2026"
+    },
+    {
+      "id": "planting-field4-2026",
+      "fieldId": "field4",
+      "seasonId": "season2026",
+      "cropId": "crp1",
+      "area": 101.7,
+      "plannedYield": 48,
+      "reconstruction": "area copied from legacy field; current reference planned yield copied for season 2026"
+    },
+    {
+      "id": "planting-field5-2026",
+      "fieldId": "field5",
+      "seasonId": "season2026",
+      "cropId": "crp2",
+      "area": 103.8,
+      "plannedYield": 28,
+      "reconstruction": "area copied from legacy field; current reference planned yield copied for season 2026"
+    },
+    {
+      "id": "planting-field6-2026",
+      "fieldId": "field6",
+      "seasonId": "season2026",
+      "cropId": "crp2",
+      "area": 98.6,
+      "plannedYield": 28,
+      "reconstruction": "area copied from legacy field; current reference planned yield copied for season 2026"
+    },
+    {
+      "id": "planting-field7-2026",
+      "fieldId": "field7",
+      "seasonId": "season2026",
+      "cropId": "crp1",
+      "area": 97.9,
+      "plannedYield": 48,
+      "reconstruction": "area copied from legacy field; current reference planned yield copied for season 2026"
+    },
+    {
+      "id": "planting-field8-2026",
+      "fieldId": "field8",
+      "seasonId": "season2026",
+      "cropId": "crp2",
+      "area": 76.3,
+      "plannedYield": 28,
+      "reconstruction": "area copied from legacy field; current reference planned yield copied for season 2026"
+    },
+    {
+      "id": "planting-field9-2026",
+      "fieldId": "field9",
+      "seasonId": "season2026",
+      "cropId": "crp1",
+      "area": 98.3,
+      "plannedYield": 48,
+      "reconstruction": "area copied from legacy field; current reference planned yield copied for season 2026"
+    },
+    {
+      "id": "planting-field10-2026",
+      "fieldId": "field10",
+      "seasonId": "season2026",
+      "cropId": "crp1",
+      "area": 44.6,
+      "plannedYield": 48,
+      "reconstruction": "area copied from legacy field; current reference planned yield copied for season 2026"
+    }
+  ],
+  "operations": [
+    {
+      "id": "op1",
+      "seasonId": "season2026",
+      "plantingId": "planting-field1-2026",
+      "plannedDate": "2026-05-20",
+      "actualDate": "2026-05-20",
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-05-20",
+      "sourceStatus": "Факт",
+      "sourceCalendarStatus": "Выполнено"
+    },
+    {
+      "id": "op2",
+      "seasonId": "season2026",
+      "plantingId": "planting-field2-2026",
+      "plannedDate": "2026-05-20",
+      "actualDate": "2026-05-20",
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-05-20",
+      "sourceStatus": "Факт",
+      "sourceCalendarStatus": "Выполнено"
+    },
+    {
+      "id": "op3",
+      "seasonId": "season2026",
+      "plantingId": "planting-field3-2026",
+      "plannedDate": "2026-05-21",
+      "actualDate": "2026-05-21",
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-05-21",
+      "sourceStatus": "Факт",
+      "sourceCalendarStatus": "Выполнено"
+    },
+    {
+      "id": "op4",
+      "seasonId": "season2026",
+      "plantingId": "planting-field4-2026",
+      "plannedDate": "2026-05-21",
+      "actualDate": "2026-05-21",
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-05-21",
+      "sourceStatus": "Факт",
+      "sourceCalendarStatus": "Выполнено"
+    },
+    {
+      "id": "op5",
+      "seasonId": "season2026",
+      "plantingId": "planting-field5-2026",
+      "plannedDate": "2026-05-22",
+      "actualDate": "2026-05-22",
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-05-22",
+      "sourceStatus": "Факт",
+      "sourceCalendarStatus": "Выполнено"
+    },
+    {
+      "id": "op6",
+      "seasonId": "season2026",
+      "plantingId": "planting-field6-2026",
+      "plannedDate": "2026-05-22",
+      "actualDate": "2026-05-22",
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-05-22",
+      "sourceStatus": "Факт",
+      "sourceCalendarStatus": "Выполнено"
+    },
+    {
+      "id": "op7",
+      "seasonId": "season2026",
+      "plantingId": "planting-field7-2026",
+      "plannedDate": "2026-05-23",
+      "actualDate": "2026-05-23",
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-05-23",
+      "sourceStatus": "Факт",
+      "sourceCalendarStatus": "Выполнено"
+    },
+    {
+      "id": "op8",
+      "seasonId": "season2026",
+      "plantingId": "planting-field8-2026",
+      "plannedDate": "2026-05-23",
+      "actualDate": "2026-05-23",
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-05-23",
+      "sourceStatus": "Факт",
+      "sourceCalendarStatus": "Выполнено"
+    },
+    {
+      "id": "op9",
+      "seasonId": "season2026",
+      "plantingId": "planting-field9-2026",
+      "plannedDate": "2026-05-24",
+      "actualDate": "2026-05-24",
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-05-24",
+      "sourceStatus": "Факт",
+      "sourceCalendarStatus": "Выполнено"
+    },
+    {
+      "id": "op10",
+      "seasonId": "season2026",
+      "plantingId": "planting-field10-2026",
+      "plannedDate": "2026-05-24",
+      "actualDate": "2026-05-24",
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-05-24",
+      "sourceStatus": "Факт",
+      "sourceCalendarStatus": "Выполнено"
+    },
+    {
+      "id": "op11",
+      "seasonId": "season2026",
+      "plantingId": "planting-field1-2026",
+      "plannedDate": "2026-05-26",
+      "actualDate": "2026-05-26",
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-05-26",
+      "sourceStatus": "Факт",
+      "sourceCalendarStatus": "Выполнено"
+    },
+    {
+      "id": "op12",
+      "seasonId": "season2026",
+      "plantingId": "planting-field2-2026",
+      "plannedDate": "2026-05-26",
+      "actualDate": "2026-05-26",
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-05-26",
+      "sourceStatus": "Факт",
+      "sourceCalendarStatus": "Выполнено"
+    },
+    {
+      "id": "op13",
+      "seasonId": "season2026",
+      "plantingId": "planting-field3-2026",
+      "plannedDate": "2026-05-27",
+      "actualDate": "2026-05-27",
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-05-27",
+      "sourceStatus": "Факт",
+      "sourceCalendarStatus": "Выполнено"
+    },
+    {
+      "id": "op14",
+      "seasonId": "season2026",
+      "plantingId": "planting-field4-2026",
+      "plannedDate": "2026-05-27",
+      "actualDate": "2026-05-27",
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-05-27",
+      "sourceStatus": "Факт",
+      "sourceCalendarStatus": "Выполнено"
+    },
+    {
+      "id": "op15",
+      "seasonId": "season2026",
+      "plantingId": "planting-field5-2026",
+      "plannedDate": "2026-05-28",
+      "actualDate": "2026-05-28",
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-05-28",
+      "sourceStatus": "Факт",
+      "sourceCalendarStatus": "Выполнено"
+    },
+    {
+      "id": "op16",
+      "seasonId": "season2026",
+      "plantingId": "planting-field6-2026",
+      "plannedDate": "2026-05-28",
+      "actualDate": "2026-05-28",
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-05-28",
+      "sourceStatus": "Факт",
+      "sourceCalendarStatus": "Выполнено"
+    },
+    {
+      "id": "op17",
+      "seasonId": "season2026",
+      "plantingId": "planting-field7-2026",
+      "plannedDate": "2026-05-29",
+      "actualDate": "2026-05-29",
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-05-29",
+      "sourceStatus": "Факт",
+      "sourceCalendarStatus": "Выполнено"
+    },
+    {
+      "id": "op18",
+      "seasonId": "season2026",
+      "plantingId": "planting-field8-2026",
+      "plannedDate": "2026-05-29",
+      "actualDate": "2026-05-29",
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-05-29",
+      "sourceStatus": "Факт",
+      "sourceCalendarStatus": "Выполнено"
+    },
+    {
+      "id": "op19",
+      "seasonId": "season2026",
+      "plantingId": "planting-field9-2026",
+      "plannedDate": "2026-05-30",
+      "actualDate": "2026-05-30",
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-05-30",
+      "sourceStatus": "Факт",
+      "sourceCalendarStatus": "Выполнено"
+    },
+    {
+      "id": "op20",
+      "seasonId": "season2026",
+      "plantingId": "planting-field10-2026",
+      "plannedDate": "2026-05-30",
+      "actualDate": "2026-05-30",
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-05-30",
+      "sourceStatus": "Факт",
+      "sourceCalendarStatus": "Выполнено"
+    },
+    {
+      "id": "op21",
+      "seasonId": "season2026",
+      "plantingId": "planting-field1-2026",
+      "plannedDate": "2026-06-01",
+      "actualDate": "2026-06-01",
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-06-01",
+      "sourceStatus": "Факт",
+      "sourceCalendarStatus": "Выполнено"
+    },
+    {
+      "id": "op22",
+      "seasonId": "season2026",
+      "plantingId": "planting-field2-2026",
+      "plannedDate": "2026-06-01",
+      "actualDate": "2026-06-01",
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-06-01",
+      "sourceStatus": "Факт",
+      "sourceCalendarStatus": "Выполнено"
+    },
+    {
+      "id": "op23",
+      "seasonId": "season2026",
+      "plantingId": "planting-field3-2026",
+      "plannedDate": "2026-06-02",
+      "actualDate": "2026-06-02",
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-06-02",
+      "sourceStatus": "Факт",
+      "sourceCalendarStatus": "Выполнено"
+    },
+    {
+      "id": "op24",
+      "seasonId": "season2026",
+      "plantingId": "planting-field4-2026",
+      "plannedDate": "2026-06-02",
+      "actualDate": "2026-06-02",
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-06-02",
+      "sourceStatus": "Факт",
+      "sourceCalendarStatus": "Выполнено"
+    },
+    {
+      "id": "op25",
+      "seasonId": "season2026",
+      "plantingId": "planting-field5-2026",
+      "plannedDate": "2026-06-03",
+      "actualDate": "2026-06-03",
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-06-03",
+      "sourceStatus": "Факт",
+      "sourceCalendarStatus": "Выполнено"
+    },
+    {
+      "id": "op26",
+      "seasonId": "season2026",
+      "plantingId": "planting-field6-2026",
+      "plannedDate": "2026-06-03",
+      "actualDate": "2026-06-03",
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-06-03",
+      "sourceStatus": "Факт",
+      "sourceCalendarStatus": "Выполнено"
+    },
+    {
+      "id": "op27",
+      "seasonId": "season2026",
+      "plantingId": "planting-field7-2026",
+      "plannedDate": "2026-06-04",
+      "actualDate": "2026-06-04",
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-06-04",
+      "sourceStatus": "Факт",
+      "sourceCalendarStatus": "Выполнено"
+    },
+    {
+      "id": "op28",
+      "seasonId": "season2026",
+      "plantingId": "planting-field8-2026",
+      "plannedDate": "2026-06-04",
+      "actualDate": "2026-06-04",
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-06-04",
+      "sourceStatus": "Факт",
+      "sourceCalendarStatus": "Выполнено"
+    },
+    {
+      "id": "op29",
+      "seasonId": "season2026",
+      "plantingId": "planting-field9-2026",
+      "plannedDate": "2026-06-05",
+      "actualDate": "2026-06-05",
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-06-05",
+      "sourceStatus": "Факт",
+      "sourceCalendarStatus": "Выполнено"
+    },
+    {
+      "id": "op30",
+      "seasonId": "season2026",
+      "plantingId": "planting-field10-2026",
+      "plannedDate": "2026-06-05",
+      "actualDate": "2026-06-05",
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-06-05",
+      "sourceStatus": "Факт",
+      "sourceCalendarStatus": "Выполнено"
+    },
+    {
+      "id": "op31",
+      "seasonId": "season2026",
+      "plantingId": "planting-field2-2026",
+      "plannedDate": "2026-06-06",
+      "actualDate": "2026-06-06",
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-06-06",
+      "sourceStatus": "Факт",
+      "sourceCalendarStatus": "Выполнено"
+    },
+    {
+      "id": "op32",
+      "seasonId": "season2026",
+      "plantingId": "planting-field5-2026",
+      "plannedDate": "2026-06-06",
+      "actualDate": "2026-06-06",
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-06-06",
+      "sourceStatus": "Факт",
+      "sourceCalendarStatus": "Выполнено"
+    },
+    {
+      "id": "op33",
+      "seasonId": "season2026",
+      "plantingId": "planting-field1-2026",
+      "plannedDate": "2026-06-07",
+      "actualDate": "2026-06-07",
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-06-07",
+      "sourceStatus": "Факт",
+      "sourceCalendarStatus": "Выполнено"
+    },
+    {
+      "id": "op34",
+      "seasonId": "season2026",
+      "plantingId": "planting-field8-2026",
+      "plannedDate": "2026-06-07",
+      "actualDate": "2026-06-07",
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-06-07",
+      "sourceStatus": "Факт",
+      "sourceCalendarStatus": "Выполнено"
+    },
+    {
+      "id": "op35",
+      "seasonId": "season2026",
+      "plantingId": "planting-field3-2026",
+      "plannedDate": "2026-06-08",
+      "actualDate": "2026-06-08",
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-06-08",
+      "sourceStatus": "Факт",
+      "sourceCalendarStatus": "Выполнено"
+    },
+    {
+      "id": "op36",
+      "seasonId": "season2026",
+      "plantingId": "planting-field6-2026",
+      "plannedDate": "2026-06-08",
+      "actualDate": "2026-06-08",
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-06-08",
+      "sourceStatus": "Факт",
+      "sourceCalendarStatus": "Выполнено"
+    },
+    {
+      "id": "op37",
+      "seasonId": "season2026",
+      "plantingId": "planting-field4-2026",
+      "plannedDate": "2026-06-09",
+      "actualDate": "2026-06-09",
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-06-09",
+      "sourceStatus": "Факт",
+      "sourceCalendarStatus": "Выполнено"
+    },
+    {
+      "id": "op38",
+      "seasonId": "season2026",
+      "plantingId": "planting-field7-2026",
+      "plannedDate": "2026-06-09",
+      "actualDate": "2026-06-09",
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-06-09",
+      "sourceStatus": "Факт",
+      "sourceCalendarStatus": "В процессе"
+    },
+    {
+      "id": "op39",
+      "seasonId": "season2026",
+      "plantingId": "planting-field10-2026",
+      "plannedDate": "2026-06-09",
+      "actualDate": "2026-06-09",
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-06-09",
+      "sourceStatus": "Факт",
+      "sourceCalendarStatus": "В процессе"
+    },
+    {
+      "id": "op40",
+      "seasonId": "season2026",
+      "plantingId": "planting-field5-2026",
+      "plannedDate": "2026-06-09",
+      "actualDate": "2026-06-09",
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-06-09",
+      "sourceStatus": "Факт",
+      "sourceCalendarStatus": "В процессе"
+    },
+    {
+      "id": "op41",
+      "seasonId": "season2026",
+      "plantingId": "planting-field1-2026",
+      "plannedDate": "2026-06-11",
+      "actualDate": null,
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-06-11",
+      "sourceStatus": "План",
+      "sourceCalendarStatus": "Запланировано"
+    },
+    {
+      "id": "op42",
+      "seasonId": "season2026",
+      "plantingId": "planting-field2-2026",
+      "plannedDate": "2026-06-13",
+      "actualDate": null,
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-06-13",
+      "sourceStatus": "План",
+      "sourceCalendarStatus": "Запланировано"
+    },
+    {
+      "id": "op43",
+      "seasonId": "season2026",
+      "plantingId": "planting-field3-2026",
+      "plannedDate": "2026-06-16",
+      "actualDate": null,
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-06-16",
+      "sourceStatus": "План",
+      "sourceCalendarStatus": "Запланировано"
+    },
+    {
+      "id": "op44",
+      "seasonId": "season2026",
+      "plantingId": "planting-field4-2026",
+      "plannedDate": "2026-06-18",
+      "actualDate": null,
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-06-18",
+      "sourceStatus": "План",
+      "sourceCalendarStatus": "Запланировано"
+    },
+    {
+      "id": "op45",
+      "seasonId": "season2026",
+      "plantingId": "planting-field5-2026",
+      "plannedDate": "2026-06-20",
+      "actualDate": null,
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-06-20",
+      "sourceStatus": "План",
+      "sourceCalendarStatus": "Запланировано"
+    },
+    {
+      "id": "op46",
+      "seasonId": "season2026",
+      "plantingId": "planting-field6-2026",
+      "plannedDate": "2026-06-23",
+      "actualDate": null,
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-06-23",
+      "sourceStatus": "План",
+      "sourceCalendarStatus": "Запланировано"
+    },
+    {
+      "id": "op47",
+      "seasonId": "season2026",
+      "plantingId": "planting-field7-2026",
+      "plannedDate": "2026-06-26",
+      "actualDate": null,
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-06-26",
+      "sourceStatus": "План",
+      "sourceCalendarStatus": "Запланировано"
+    },
+    {
+      "id": "op48",
+      "seasonId": "season2026",
+      "plantingId": "planting-field8-2026",
+      "plannedDate": "2026-06-29",
+      "actualDate": null,
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-06-29",
+      "sourceStatus": "План",
+      "sourceCalendarStatus": "Запланировано"
+    },
+    {
+      "id": "op49",
+      "seasonId": "season2026",
+      "plantingId": "planting-field9-2026",
+      "plannedDate": "2026-07-03",
+      "actualDate": null,
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-07-03",
+      "sourceStatus": "План",
+      "sourceCalendarStatus": "Запланировано"
+    },
+    {
+      "id": "op50",
+      "seasonId": "season2026",
+      "plantingId": "planting-field10-2026",
+      "plannedDate": "2026-07-08",
+      "actualDate": null,
+      "reconstruction": "planned date reconstructed from legacy date; actual date reconstructed from same legacy date only for source status Факт with calendarStatus В процессе/Выполнено; times copied to corresponding plan/actual intervals",
+      "sourceDate": "2026-07-08",
+      "sourceStatus": "План",
+      "sourceCalendarStatus": "Запланировано"
+    }
+  ],
+  "harvests": [
+    {
+      "id": "h1",
+      "seasonId": "season2025",
+      "plantingId": "planting-field1-2025",
+      "harvestedArea": 120.5,
+      "reconstruction": "harvested area reconstructed as full legacy field area; source yield is comparison only; grossHarvest retained in tonnes",
+      "sourceDate": "2025-07-31",
+      "sourceGrossHarvest": 583.2,
+      "sourceYield": 48.4
+    },
+    {
+      "id": "h2",
+      "seasonId": "season2024",
+      "plantingId": "planting-field1-2024",
+      "harvestedArea": 120.5,
+      "reconstruction": "harvested area reconstructed as full legacy field area; source yield is comparison only; grossHarvest retained in tonnes",
+      "sourceDate": "2024-07-29",
+      "sourceGrossHarvest": 529,
+      "sourceYield": 43.9
+    },
+    {
+      "id": "h3",
+      "seasonId": "season2023",
+      "plantingId": "planting-field1-2023",
+      "harvestedArea": 120.5,
+      "reconstruction": "harvested area reconstructed as full legacy field area; source yield is comparison only; grossHarvest retained in tonnes",
+      "sourceDate": "2023-07-27",
+      "sourceGrossHarvest": 549.5,
+      "sourceYield": 45.6
+    },
+    {
+      "id": "h4",
+      "seasonId": "season2022",
+      "plantingId": "planting-field1-2022",
+      "harvestedArea": 120.5,
+      "reconstruction": "harvested area reconstructed as full legacy field area; source yield is comparison only; grossHarvest retained in tonnes",
+      "sourceDate": "2022-08-01",
+      "sourceGrossHarvest": 491.6,
+      "sourceYield": 40.8
+    },
+    {
+      "id": "h5",
+      "seasonId": "season2025",
+      "plantingId": "planting-field2-2025",
+      "harvestedArea": 85,
+      "reconstruction": "harvested area reconstructed as full legacy field area; source yield is comparison only; grossHarvest retained in tonnes",
+      "sourceDate": "2025-09-16",
+      "sourceGrossHarvest": 261.8,
+      "sourceYield": 30.8
+    },
+    {
+      "id": "h6",
+      "seasonId": "season2024",
+      "plantingId": "planting-field2-2024",
+      "harvestedArea": 85,
+      "reconstruction": "harvested area reconstructed as full legacy field area; source yield is comparison only; grossHarvest retained in tonnes",
+      "sourceDate": "2024-09-12",
+      "sourceGrossHarvest": 248.2,
+      "sourceYield": 29.2
+    },
+    {
+      "id": "h7",
+      "seasonId": "season2023",
+      "plantingId": "planting-field2-2023",
+      "harvestedArea": 85,
+      "reconstruction": "harvested area reconstructed as full legacy field area; source yield is comparison only; grossHarvest retained in tonnes",
+      "sourceDate": "2023-09-09",
+      "sourceGrossHarvest": 237.2,
+      "sourceYield": 27.9
+    },
+    {
+      "id": "h8",
+      "seasonId": "season2022",
+      "plantingId": "planting-field2-2022",
+      "harvestedArea": 85,
+      "reconstruction": "harvested area reconstructed as full legacy field area; source yield is comparison only; grossHarvest retained in tonnes",
+      "sourceDate": "2022-09-14",
+      "sourceGrossHarvest": 216.8,
+      "sourceYield": 25.5
+    },
+    {
+      "id": "h9",
+      "seasonId": "season2025",
+      "plantingId": "planting-field3-2025",
+      "harvestedArea": 95,
+      "reconstruction": "harvested area reconstructed as full legacy field area; source yield is comparison only; grossHarvest retained in tonnes",
+      "sourceDate": "2025-07-31",
+      "sourceGrossHarvest": 453.1,
+      "sourceYield": 47.7
+    },
+    {
+      "id": "h10",
+      "seasonId": "season2024",
+      "plantingId": "planting-field3-2024",
+      "harvestedArea": 95,
+      "reconstruction": "harvested area reconstructed as full legacy field area; source yield is comparison only; grossHarvest retained in tonnes",
+      "sourceDate": "2024-07-29",
+      "sourceGrossHarvest": 410.4,
+      "sourceYield": 43.2
+    },
+    {
+      "id": "h11",
+      "seasonId": "season2023",
+      "plantingId": "planting-field3-2023",
+      "harvestedArea": 95,
+      "reconstruction": "harvested area reconstructed as full legacy field area; source yield is comparison only; grossHarvest retained in tonnes",
+      "sourceDate": "2023-07-27",
+      "sourceGrossHarvest": 426.6,
+      "sourceYield": 44.9
+    },
+    {
+      "id": "h12",
+      "seasonId": "season2022",
+      "plantingId": "planting-field3-2022",
+      "harvestedArea": 95,
+      "reconstruction": "harvested area reconstructed as full legacy field area; source yield is comparison only; grossHarvest retained in tonnes",
+      "sourceDate": "2022-08-01",
+      "sourceGrossHarvest": 380.9,
+      "sourceYield": 40.1
+    },
+    {
+      "id": "h13",
+      "seasonId": "season2025",
+      "plantingId": "planting-field4-2025",
+      "harvestedArea": 101.7,
+      "reconstruction": "harvested area reconstructed as full legacy field area; source yield is comparison only; grossHarvest retained in tonnes",
+      "sourceDate": "2025-07-31",
+      "sourceGrossHarvest": 492.2,
+      "sourceYield": 48.4
+    },
+    {
+      "id": "h14",
+      "seasonId": "season2024",
+      "plantingId": "planting-field4-2024",
+      "harvestedArea": 101.7,
+      "reconstruction": "harvested area reconstructed as full legacy field area; source yield is comparison only; grossHarvest retained in tonnes",
+      "sourceDate": "2024-07-29",
+      "sourceGrossHarvest": 446.5,
+      "sourceYield": 43.9
+    },
+    {
+      "id": "h15",
+      "seasonId": "season2023",
+      "plantingId": "planting-field4-2023",
+      "harvestedArea": 101.7,
+      "reconstruction": "harvested area reconstructed as full legacy field area; source yield is comparison only; grossHarvest retained in tonnes",
+      "sourceDate": "2023-07-27",
+      "sourceGrossHarvest": 463.8,
+      "sourceYield": 45.6
+    },
+    {
+      "id": "h16",
+      "seasonId": "season2022",
+      "plantingId": "planting-field4-2022",
+      "harvestedArea": 101.7,
+      "reconstruction": "harvested area reconstructed as full legacy field area; source yield is comparison only; grossHarvest retained in tonnes",
+      "sourceDate": "2022-08-01",
+      "sourceGrossHarvest": 414.9,
+      "sourceYield": 40.8
+    },
+    {
+      "id": "h17",
+      "seasonId": "season2025",
+      "plantingId": "planting-field5-2025",
+      "harvestedArea": 103.8,
+      "reconstruction": "harvested area reconstructed as full legacy field area; source yield is comparison only; grossHarvest retained in tonnes",
+      "sourceDate": "2025-09-16",
+      "sourceGrossHarvest": 319.7,
+      "sourceYield": 30.8
+    },
+    {
+      "id": "h18",
+      "seasonId": "season2024",
+      "plantingId": "planting-field5-2024",
+      "harvestedArea": 103.8,
+      "reconstruction": "harvested area reconstructed as full legacy field area; source yield is comparison only; grossHarvest retained in tonnes",
+      "sourceDate": "2024-09-12",
+      "sourceGrossHarvest": 303.1,
+      "sourceYield": 29.2
+    },
+    {
+      "id": "h19",
+      "seasonId": "season2023",
+      "plantingId": "planting-field5-2023",
+      "harvestedArea": 103.8,
+      "reconstruction": "harvested area reconstructed as full legacy field area; source yield is comparison only; grossHarvest retained in tonnes",
+      "sourceDate": "2023-09-09",
+      "sourceGrossHarvest": 289.6,
+      "sourceYield": 27.9
+    },
+    {
+      "id": "h20",
+      "seasonId": "season2022",
+      "plantingId": "planting-field5-2022",
+      "harvestedArea": 103.8,
+      "reconstruction": "harvested area reconstructed as full legacy field area; source yield is comparison only; grossHarvest retained in tonnes",
+      "sourceDate": "2022-09-14",
+      "sourceGrossHarvest": 264.7,
+      "sourceYield": 25.5
+    },
+    {
+      "id": "h21",
+      "seasonId": "season2025",
+      "plantingId": "planting-field6-2025",
+      "harvestedArea": 98.6,
+      "reconstruction": "harvested area reconstructed as full legacy field area; source yield is comparison only; grossHarvest retained in tonnes",
+      "sourceDate": "2025-09-16",
+      "sourceGrossHarvest": 289.9,
+      "sourceYield": 29.4
+    },
+    {
+      "id": "h22",
+      "seasonId": "season2024",
+      "plantingId": "planting-field6-2024",
+      "harvestedArea": 98.6,
+      "reconstruction": "harvested area reconstructed as full legacy field area; source yield is comparison only; grossHarvest retained in tonnes",
+      "sourceDate": "2024-09-12",
+      "sourceGrossHarvest": 274.1,
+      "sourceYield": 27.8
+    },
+    {
+      "id": "h23",
+      "seasonId": "season2023",
+      "plantingId": "planting-field6-2023",
+      "harvestedArea": 98.6,
+      "reconstruction": "harvested area reconstructed as full legacy field area; source yield is comparison only; grossHarvest retained in tonnes",
+      "sourceDate": "2023-09-09",
+      "sourceGrossHarvest": 261.3,
+      "sourceYield": 26.5
+    },
+    {
+      "id": "h24",
+      "seasonId": "season2022",
+      "plantingId": "planting-field6-2022",
+      "harvestedArea": 98.6,
+      "reconstruction": "harvested area reconstructed as full legacy field area; source yield is comparison only; grossHarvest retained in tonnes",
+      "sourceDate": "2022-09-14",
+      "sourceGrossHarvest": 237.6,
+      "sourceYield": 24.1
+    },
+    {
+      "id": "h25",
+      "seasonId": "season2025",
+      "plantingId": "planting-field7-2025",
+      "harvestedArea": 97.9,
+      "reconstruction": "harvested area reconstructed as full legacy field area; source yield is comparison only; grossHarvest retained in tonnes",
+      "sourceDate": "2025-07-31",
+      "sourceGrossHarvest": 473.8,
+      "sourceYield": 48.4
+    },
+    {
+      "id": "h26",
+      "seasonId": "season2024",
+      "plantingId": "planting-field7-2024",
+      "harvestedArea": 97.9,
+      "reconstruction": "harvested area reconstructed as full legacy field area; source yield is comparison only; grossHarvest retained in tonnes",
+      "sourceDate": "2024-07-29",
+      "sourceGrossHarvest": 429.8,
+      "sourceYield": 43.9
+    },
+    {
+      "id": "h27",
+      "seasonId": "season2023",
+      "plantingId": "planting-field7-2023",
+      "harvestedArea": 97.9,
+      "reconstruction": "harvested area reconstructed as full legacy field area; source yield is comparison only; grossHarvest retained in tonnes",
+      "sourceDate": "2023-07-27",
+      "sourceGrossHarvest": 446.4,
+      "sourceYield": 45.6
+    },
+    {
+      "id": "h28",
+      "seasonId": "season2022",
+      "plantingId": "planting-field7-2022",
+      "harvestedArea": 97.9,
+      "reconstruction": "harvested area reconstructed as full legacy field area; source yield is comparison only; grossHarvest retained in tonnes",
+      "sourceDate": "2022-08-01",
+      "sourceGrossHarvest": 399.4,
+      "sourceYield": 40.8
+    },
+    {
+      "id": "h29",
+      "seasonId": "season2025",
+      "plantingId": "planting-field8-2025",
+      "harvestedArea": 76.3,
+      "reconstruction": "harvested area reconstructed as full legacy field area; source yield is comparison only; grossHarvest retained in tonnes",
+      "sourceDate": "2025-09-16",
+      "sourceGrossHarvest": 235,
+      "sourceYield": 30.8
+    },
+    {
+      "id": "h30",
+      "seasonId": "season2024",
+      "plantingId": "planting-field8-2024",
+      "harvestedArea": 76.3,
+      "reconstruction": "harvested area reconstructed as full legacy field area; source yield is comparison only; grossHarvest retained in tonnes",
+      "sourceDate": "2024-09-12",
+      "sourceGrossHarvest": 222.8,
+      "sourceYield": 29.2
+    },
+    {
+      "id": "h31",
+      "seasonId": "season2023",
+      "plantingId": "planting-field8-2023",
+      "harvestedArea": 76.3,
+      "reconstruction": "harvested area reconstructed as full legacy field area; source yield is comparison only; grossHarvest retained in tonnes",
+      "sourceDate": "2023-09-09",
+      "sourceGrossHarvest": 212.9,
+      "sourceYield": 27.9
+    },
+    {
+      "id": "h32",
+      "seasonId": "season2022",
+      "plantingId": "planting-field8-2022",
+      "harvestedArea": 76.3,
+      "reconstruction": "harvested area reconstructed as full legacy field area; source yield is comparison only; grossHarvest retained in tonnes",
+      "sourceDate": "2022-09-14",
+      "sourceGrossHarvest": 194.6,
+      "sourceYield": 25.5
+    },
+    {
+      "id": "h33",
+      "seasonId": "season2025",
+      "plantingId": "planting-field9-2025",
+      "harvestedArea": 98.3,
+      "reconstruction": "harvested area reconstructed as full legacy field area; source yield is comparison only; grossHarvest retained in tonnes",
+      "sourceDate": "2025-07-31",
+      "sourceGrossHarvest": 468.9,
+      "sourceYield": 47.7
+    },
+    {
+      "id": "h34",
+      "seasonId": "season2024",
+      "plantingId": "planting-field9-2024",
+      "harvestedArea": 98.3,
+      "reconstruction": "harvested area reconstructed as full legacy field area; source yield is comparison only; grossHarvest retained in tonnes",
+      "sourceDate": "2024-07-29",
+      "sourceGrossHarvest": 424.7,
+      "sourceYield": 43.2
+    },
+    {
+      "id": "h35",
+      "seasonId": "season2023",
+      "plantingId": "planting-field9-2023",
+      "harvestedArea": 98.3,
+      "reconstruction": "harvested area reconstructed as full legacy field area; source yield is comparison only; grossHarvest retained in tonnes",
+      "sourceDate": "2023-07-27",
+      "sourceGrossHarvest": 441.4,
+      "sourceYield": 44.9
+    },
+    {
+      "id": "h36",
+      "seasonId": "season2022",
+      "plantingId": "planting-field9-2022",
+      "harvestedArea": 98.3,
+      "reconstruction": "harvested area reconstructed as full legacy field area; source yield is comparison only; grossHarvest retained in tonnes",
+      "sourceDate": "2022-08-01",
+      "sourceGrossHarvest": 394.2,
+      "sourceYield": 40.1
+    },
+    {
+      "id": "h37",
+      "seasonId": "season2025",
+      "plantingId": "planting-field10-2025",
+      "harvestedArea": 44.6,
+      "reconstruction": "harvested area reconstructed as full legacy field area; source yield is comparison only; grossHarvest retained in tonnes",
+      "sourceDate": "2025-07-31",
+      "sourceGrossHarvest": 215.9,
+      "sourceYield": 48.4
+    },
+    {
+      "id": "h38",
+      "seasonId": "season2024",
+      "plantingId": "planting-field10-2024",
+      "harvestedArea": 44.6,
+      "reconstruction": "harvested area reconstructed as full legacy field area; source yield is comparison only; grossHarvest retained in tonnes",
+      "sourceDate": "2024-07-29",
+      "sourceGrossHarvest": 195.8,
+      "sourceYield": 43.9
+    },
+    {
+      "id": "h39",
+      "seasonId": "season2023",
+      "plantingId": "planting-field10-2023",
+      "harvestedArea": 44.6,
+      "reconstruction": "harvested area reconstructed as full legacy field area; source yield is comparison only; grossHarvest retained in tonnes",
+      "sourceDate": "2023-07-27",
+      "sourceGrossHarvest": 203.4,
+      "sourceYield": 45.6
+    },
+    {
+      "id": "h40",
+      "seasonId": "season2022",
+      "plantingId": "planting-field10-2022",
+      "harvestedArea": 44.6,
+      "reconstruction": "harvested area reconstructed as full legacy field area; source yield is comparison only; grossHarvest retained in tonnes",
+      "sourceDate": "2022-08-01",
+      "sourceGrossHarvest": 182,
+      "sourceYield": 40.8
+    }
+  ]
+}

@@ -29,6 +29,9 @@ async function resetTestDatabase() {
   try {
     const actual = (await client.query('SELECT current_database() AS name')).rows[0].name;
     if (actual !== name || !actual.endsWith('_test')) throw new Error('Unsafe TEST_DATABASE_URL: actual database name differs');
+    // These application-owned schemas exist only inside the verified _test DB.
+    await client.query('DROP SCHEMA IF EXISTS analytics CASCADE');
+    await client.query('DROP SCHEMA IF EXISTS core CASCADE');
     await client.query('DROP SCHEMA public CASCADE');
     await client.query('CREATE SCHEMA public');
     await migrate(client);

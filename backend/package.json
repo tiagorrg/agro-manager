@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env.local src/index.js",
     "test": "node scripts/runTests.js",
-    "db:migrate": "node --env-file-if-exists=.env.local scripts/migrateDatabase.js"
+    "db:migrate": "node --env-file-if-exists=.env.local scripts/migrateDatabase.js",
+    "db:seed": "node --env-file-if-exists=.env.local scripts/seedDatabase.js"
   },
   "keywords": [],
   "author": "",

@@ -31,7 +31,7 @@
 - Frontend: React 19, TypeScript 5, React Router 7, Zustand 5, Tailwind CSS 3, Leaflet
 - Backend: Node.js + Express 5, CommonJS
 - Данные: in-memory файлы в `backend/src/data`
-- PostgreSQL 17: инфраструктура `backend/src/db`, миграции `backend/db/migrations`; предметные данные пока остаются in-memory до последующих этапов миграции.
+- PostgreSQL 17: инфраструктура `backend/src/db`, миграции `backend/db/migrations`; C02 создаёт десять таблиц `core` и явный legacy seed; HTTP-обработчики пока читают in-memory до этапа C04.
 - Backend запускается на Node.js 22; `createApp({ db })` не открывает HTTP-порт, подключение доступно обработчикам через `app.locals.db`. `src/index.js` управляет сервером и закрытием pool.
 - Сборка: Create React App
 - Документы: MVP-модуль `/documents` с DOCX-шаблонами, генерацией через `docxtemplater` и хранением файлов в `uploads/templates`
@@ -41,7 +41,9 @@
 
 - `src/shared/lib/useFetch.ts` не перезапускается от изменения `fetcher`; не менять его поведение без прямой задачи.
 - `backend/.env.local` хранит `DATABASE_URL` и отдельный `TEST_DATABASE_URL` и не коммитится. Пример — `backend/.env.example`; локальные БД — `compose.db.yml`.
-- `npm --prefix backend test -- test/NAME.test.js` запускает выбранный backend-тест; без аргументов — весь backend последовательно. Тесты используют настоящую PostgreSQL, helper очищает только `public` БД с суффиксом `_test` после проверки `current_database()`.
+- `npm --prefix backend test -- test/NAME.test.js` запускает выбранный backend-тест; без аргументов — весь backend последовательно. Тесты используют настоящую PostgreSQL, helper очищает только принадлежащие приложению `analytics`, `core`, `public` БД с суффиксом `_test` после проверки `current_database()`.
+- `db:seed` требует пустые предметные таблицы (фиксированный `core.operation_types` не учитывается), сохраняет backend IDs/тонны и отказывает при повторе без удаления данных. Manifest — `backend/db/seeds/legacy-manifest.json`; demo-набор независим.
+- `createDatabase` возвращает SQL `date` как `YYYY-MM-DD` через per-pool parser; `numeric` остаётся точной строкой `pg`.
 - SQL runner `db:migrate` использует advisory lock, SHA-256 и `public.schema_migrations`; каждая новая миграция выполняется в своей транзакции. Выполненные SQL-файлы не изменять.
 - Транзакции используют один checked-out client. `db.withTransaction(fn, { isolation, retries })` повторяет весь callback только при `40001`/`40P01`, максимум три попытки; callback не должен иметь внешних side effects.
 - `src/shared/demo/` — статический demo-слой для GitHub Pages. Он должен повторять формы ответов Express API и хранить изменяемые данные в `localStorage`.
