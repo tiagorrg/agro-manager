@@ -7,7 +7,10 @@
     "start": "node --env-file-if-exists=.env.local src/index.js",
     "test": "node scripts/runTests.js",
     "db:migrate": "node --env-file-if-exists=.env.local scripts/migrateDatabase.js",
-    "db:seed": "node --env-file-if-exists=.env.local scripts/seedDatabase.js"
+    "db:seed": "node --env-file-if-exists=.env.local scripts/seedDatabase.js",
+    "coursework:check": "node --env-file-if-exists=.env.local scripts/checkCourseworkQueries.js",
+    "db:backup": "node --env-file-if-exists=.env.local scripts/backupDatabase.js",
+    "db:restore": "node --env-file-if-exists=.env.local scripts/restoreDatabase.js"
   },
   "keywords": [],
   "author": "",

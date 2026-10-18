@@ -1871,3 +1871,47 @@ endpoint каталога измерений A02 не добавляет. Спр
 Demo GitHub Pages содержит только явное пояснение серверного OLAP; не вызывает analytics/XML endpoints и не выдаёт текущие демо-графики за OLAP. В навигации десять ссылок; на промежуточной ширине подпись пользователя скрыта, мобильное меню сохраняется.
 
 Приёмка A03 использует `npm run test:e2e:postgresql` и `npm run test:e2e:demo` последовательно. OLAP fixtures независимы и выполняются только после проверки TEST_DATABASE_URL и current_database() существующим guarded helper. Сценарий проверяет срез → поворот → хозяйство → детализацию, общий сезон без refresh, локальный all-seasons, correction/delete до и после явного refresh и ширины 375/768/1280. Пользовательский путь Chromium задаётся только `AGRO_E2E_CHROMIUM_PATH`, не хранится в конфигурации проекта. Основная БД в A03 не изменяется; миграция004/живой refresh основной БД и финальная приёмка F02 остаются отдельным этапом.
+
+### F01: учебный SQL-комплект и резервирование
+
+Полный учебный комплект: [README](docs/coursework/database/README.md),
+[ER/реляционная модель](docs/coursework/database/er-model.md),
+[словарь](docs/coursework/database/data-dictionary.md),
+[нормализация](docs/coursework/database/normalization.md),
+[покрытие](docs/coursework/database/query-coverage.md).
+21 SQL SELECT покрывает по≥3 разных запроса для projection,selection,union,
+intersection,difference,CROSS JOIN,conditional JOIN,NATURAL JOIN и rename;
+деление исключено. NATURAL JOIN только по ограниченным подзапросам.
+Статический expected-results.json выведен из canonical seed независимо от SQL.
+
+`npm --prefix backend run coursework:check` читает `COURSEWORK_DATABASE_URL`
+или `DATABASE_URL` в одной REPEATABLE READ READ ONLY транзакции. Не меняет
+источник и не перегенерирует эталон. Несовпадение пользовательских данных
+с canonical seed даёт ошибку, не предложение переинициализации основной БД.
+
+`npm --prefix backend run db:backup -- --file /absolute/new.dump --mode docker`
+создаёт новый custom archive0600 всей БД: core, audit, analytics, реестр миграций.
+`npm --prefix backend run db:restore -- --file /absolute/new.dump --target agro_restore_lesson --mode docker`
+создаёт отдельную новую БД, проверяет имя/владельца/пустоту и восстанавливает
+атомарно через pg_restore single-transaction. Source — BACKUP_DATABASE_URL
+или DATABASE_URL, active — DATABASE_URL. Любая существующая цель, active/source,
+невалидные имена и неизвестные параметры отклоняются; clean/overwrite отсутствуют.
+Dump доверенный, роли/ACL не переносятся, owner — создающая роль. Внешние DOCX
+шаблоны/файлы не входят в DB backup. После неуспеха новая цель остаётся для
+проверки с targetCreated; команда не удаляет базы и не завершает чужие сессии.
+
+Docker-путь использует Compose db/db-test, те же host/port, что Node preflight,
+и host.docker.internal вместо loopback внутри Docker Desktop. Native fallback:
+явный `--mode native` и `PG_BIN=/absolute/path/to/postgresql17/bin`. Оба tools
+и сервер должны иметь major17. URI с query/hash overrides не принимаются;
+пароли не передаются в argv/логи, subprocess запускается без shell.
+
+F01 native integration проверяет полный перенос17таблиц,100событий аудита,
+40фактов,1refresh_run,4миграций; все строки, типы, ограничения, индексы,
+триггеры/процедуры и агрегаты совпадают. HTTP CRUD и SQL guards/audit/procedure
+работают после restore. Повреждённый архив откатывается без пользовательских
+таблиц; existing empty/populated target отказаны до записи. SQL checker проходит
+и на источнике, и после restore. Источник — guarded agro_manager_test;
+тестовые новые цели удаляются только после подтверждённого создания ими.
+Docker execution BLOCKED из-за существующего root-owned Docker.raw; native17
+PASS не подтверждает Docker. Основная004/refresh и итоговая F02 отдельно.

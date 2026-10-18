@@ -120,3 +120,11 @@ git commit -m "Короткое описание изменений по-рус�
 - Фильтры полей/культур/исторических сезонов берутся из unfiltered facts snapshot, без live-подмены названий. Общий текущий сезон может ещё отсутствовать в snapshot (404).
 - Все сезоны — локальный режим страницы; смена общего сезона читает куб, не запускает refresh. Принятые данные привязаны к контексту фильтров/осей, поздние ответы отбрасываются.
 - Итоги pivot = сумма массы × 10 / сумма убранной площади; отсутствие записей не равно записанному нулю. Demo показывает server-only пояснение без аналитических запросов.
+
+## Учебный SQL и перенос БД F01
+
+- `backend/db/coursework/queries.sql` содержит21 SELECT с метаданными операций; эталон `expected-results.json` задан независимо от исполнения. `coursework:check` выполняет только REPEATABLE READ READ ONLY, не seed/reset; источник `COURSEWORK_DATABASE_URL` либо `DATABASE_URL`.
+- `db:backup` делает полный custom dump, включая core/audit/analytics/schema_migrations. По умолчанию Docker tools; native17 разрешается только явным `--mode native`/`DB_TRANSFER_MODE=native` и абсолютным `PG_BIN`. Существующий архив не перезаписывать.
+- `db:restore` создаёт новую отдельно названную `agro_restore_*` БД из template0, затем сверяет фактическое имя, владельца и пустоту. Active/source и любая существующая цель (даже пустая) запрещены. `pg_restore --single-transaction`, без clean/overwrite/disable-triggers. Ошибка оставляет собственную новую цель для осмотра; приложение автоматически не переключается.
+- Source URL в `BACKUP_DATABASE_URL` либо `DATABASE_URL`, credentials только в окружении; никаких shell-строк с входными данными. F01 integration reset разрешён только для guarded `agro_manager_test`, cleanup — только созданные текущим тестом цели без FORCE. Основную БД не reset/reseed/restore.
+- Учебные материалы и ограничения: `docs/coursework/database/README.md`. Native PASS не подтверждает Docker execution; F02 и применение004 к основной БД остаются отдельной приёмкой.

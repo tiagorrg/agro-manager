@@ -1,0 +1,23 @@
+{
+  "P01": [{"season":"2025"},{"season":"2026"}],
+  "P02": [{"crop":"WHEAT"}],
+  "P03": [{"field":"field10"},{"field":"field8"}],
+  "U01": [{"season":"2022"},{"season":"2023"},{"season":"2024"}],
+  "U02": [{"crop":"SUNFL"},{"crop":"WHEAT"}],
+  "U03": [{"field":"field1"},{"field":"field2"},{"field":"field3"}],
+  "I01": [{"season":"2023"}],
+  "I02": [{"crop":"WHEAT"}],
+  "I03": [{"field":"field2"}],
+  "D01": [{"season":"2022"}],
+  "D02": [{"crop":"SUNFL"}],
+  "D03": [{"field":"field1"}],
+  "X01": [{"field":"field1","crop":"SUNFL"},{"field":"field1","crop":"WHEAT"},{"field":"field2","crop":"SUNFL"},{"field":"field2","crop":"WHEAT"}],
+  "X02": [{"season":"2026","crop":"SUNFL"},{"season":"2026","crop":"WHEAT"}],
+  "X03": [{"field":"field1","season":"2025"},{"field":"field1","season":"2026"}],
+  "J01": [{"earlier":"2022","later":"2024"}],
+  "J02": [{"smaller":"field2","larger":"field1"}],
+  "J03": [{"lower":"SUNFL","higher":"WHEAT"}],
+  "N01": [{"field_id":"field1","field_name":"Поле №1"},{"field_id":"field2","field_name":"Поле №2"}],
+  "N02": [{"crop_id":"crp1","crop_code":"WHEAT"},{"crop_id":"crp2","crop_code":"SUNFL"}],
+  "N03": [{"season_id":"season2025","season_name":"2025"},{"season_id":"season2026","season_name":"2026"}]
+}
