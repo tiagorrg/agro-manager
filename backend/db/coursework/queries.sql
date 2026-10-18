@@ -1,9 +1,9 @@
 -- Canonical backend seed only. Ordered distinct rows implement set semantics.
--- query: P01; operations: projection,selection,rename
+-- query: P01; operations: projection,selection,rename,sorting
 SELECT DISTINCT name AS season FROM core.seasons WHERE name >= '2025' ORDER BY season;
--- query: P02; operations: projection,selection,rename
+-- query: P02; operations: projection,selection,rename,sorting
 SELECT DISTINCT code AS crop FROM core.crops WHERE vegetation_period > 200 ORDER BY crop;
--- query: P03; operations: projection,selection,rename
+-- query: P03; operations: projection,selection,rename,sorting
 SELECT DISTINCT id AS field FROM core.fields WHERE area < 80 ORDER BY field;
 -- query: U01; operations: projection,selection,union,rename
 SELECT name AS season FROM core.seasons WHERE name IN ('2022','2023')
@@ -68,3 +68,13 @@ NATURAL JOIN (SELECT id AS crop_id,code AS crop_code FROM core.crops) AS c ORDER
 SELECT DISTINCT season_id,season_name
 FROM (SELECT season_id FROM core.plantings WHERE field_id='field1' AND season_id IN ('season2025','season2026')) AS p
 NATURAL JOIN (SELECT id AS season_id,name AS season_name FROM core.seasons) AS s ORDER BY season_id;
+-- Grouping aggregates the planting grain; no harvest join can multiply area.
+-- query: G01; operations: projection,rename,grouping,sorting
+SELECT season_id AS season, count(*)::int AS plantings, sum(area)::text AS area
+FROM core.plantings GROUP BY season_id ORDER BY season;
+-- query: G02; operations: projection,selection,rename,grouping,sorting
+SELECT field_id AS field, count(*)::int AS seasons, sum(area)::text AS area
+FROM core.plantings WHERE field_id IN ('field1','field2') GROUP BY field_id ORDER BY sum(area) DESC,field;
+-- query: G03; operations: projection,selection,rename,grouping,sorting
+SELECT crop_id AS crop, count(*)::int AS fields, sum(area)::text AS area
+FROM core.plantings WHERE season_id='season2026' GROUP BY crop_id ORDER BY crop;

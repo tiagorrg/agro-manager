@@ -19,5 +19,8 @@
   "J03": [{"lower":"SUNFL","higher":"WHEAT"}],
   "N01": [{"field_id":"field1","field_name":"Поле №1"},{"field_id":"field2","field_name":"Поле №2"}],
   "N02": [{"crop_id":"crp1","crop_code":"WHEAT"},{"crop_id":"crp2","crop_code":"SUNFL"}],
-  "N03": [{"season_id":"season2025","season_name":"2025"},{"season_id":"season2026","season_name":"2026"}]
+  "N03": [{"season_id":"season2025","season_name":"2025"},{"season_id":"season2026","season_name":"2026"}],
+  "G01": [{"season":"season2022","plantings":10,"area":"921.7000"},{"season":"season2023","plantings":10,"area":"921.7000"},{"season":"season2024","plantings":10,"area":"921.7000"},{"season":"season2025","plantings":10,"area":"921.7000"},{"season":"season2026","plantings":10,"area":"921.7000"}],
+  "G02": [{"field":"field1","seasons":5,"area":"602.5000"},{"field":"field2","seasons":5,"area":"425.0000"}],
+  "G03": [{"crop":"crp1","fields":6,"area":"558.0000"},{"crop":"crp2","fields":4,"area":"363.7000"}]
 }

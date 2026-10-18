@@ -3,15 +3,14 @@ const { readFileSync } = require('node:fs');
 const path = require('node:path');
 const { createDatabase } = require('../src/db/pool');
 const requiredOperations = Object.freeze(['projection','selection','union','intersection','difference',
-  'cross_join','conditional_join','natural_join','rename']);
+  'cross_join','conditional_join','natural_join','rename','grouping','sorting']);
 const directory = path.resolve(__dirname, '../db/coursework');
 
-function loadQueries() {
-  const source = readFileSync(path.join(directory, 'queries.sql'), 'utf8');
+function loadQueries(source = readFileSync(path.join(directory, 'queries.sql'), 'utf8')) {
   const sections = [...source.matchAll(/^-- query: ([A-Z][0-9]{2}); operations: ([a-z_,]+)\s*$/gm)];
   assert.ok(sections.length > 0, 'SQL metadata missing');
   const ids = new Set();
-  return sections.map((match, i) => {
+  const queries = sections.map((match, i) => {
     assert.ok(!ids.has(match[1]), 'Duplicate query ID');
     ids.add(match[1]);
     const sql = source.slice(match.index + match[0].length, sections[i+1]?.index ?? source.length)
@@ -26,10 +25,13 @@ function loadQueries() {
     const syntax = { union: /\bUNION\b/, intersection: /\bINTERSECT\b/, difference: /\bEXCEPT\b/,
       cross_join: /\bCROSS JOIN\b/, conditional_join: /\bJOIN\b[\s\S]*\bON\b/,
       natural_join: /NATURAL JOIN \(SELECT\b/, rename: /\bAS\b/, selection: /\bWHERE\b/,
-      projection: /^SELECT\b/ };
+      projection: /^SELECT\b/, grouping: /\bGROUP BY\b/, sorting: /\bORDER BY\b/ };
     for (const operation of operations) assert.match(sql, syntax[operation], `${match[1]}: ${operation}`);
     return { id: match[1], operations, sql };
   });
+  assert.ok(requiredOperations.every(name => queries.filter(query => query.operations.includes(name)).length >= 3),
+    'Three distinct query IDs per operation required');
+  return queries;
 }
 async function checkCoursework(db) {
   const queries = loadQueries();

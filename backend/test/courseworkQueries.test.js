@@ -73,7 +73,19 @@ test('coursework covers required operations with three queries', async () => {
   const { coverage, actualResults, expectedResults } = await checkCoursework(db);
   assert.ok(requiredOperations.every((name) => coverage[name].length >= 3));
   assert.deepEqual(actualResults, expectedResults);
-  assert.equal(loadQueries().length, 21);
+  assert.equal(loadQueries().length, 24);
+  assert.ok(coverage.grouping.length >= 3);
+  assert.ok(coverage.sorting.length >= 3);
+});
+
+test('catalog rejects omitted grouping/sorting coverage and false structural labels', async () => {
+  const source = await readFile(path.join(__dirname, '../db/coursework/queries.sql'), 'utf8');
+  for (const operation of ['grouping', 'sorting']) {
+    assert.ok(requiredOperations.includes(operation));
+    assert.throws(() => loadQueries(source.replaceAll(',' + operation, '')), /Three distinct/);
+  }
+  assert.throws(() => loadQueries(source.replaceAll('GROUP BY', 'PARTITION BY')), /grouping/);
+  assert.throws(() => loadQueries(source.replaceAll('ORDER BY', 'SORT BY')), /ORDER BY|sorting/);
 });
 
 test('transfer rejects ambiguous URLs and never invokes a shell or exposes credentials in argv', () => {
