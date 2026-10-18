@@ -1729,3 +1729,44 @@ DOCX-шаблоны и генерация остаются в разделе «�
 процесс вызывает существующий helper с URL+current_database() guard, очищает
 тестовые схемы и применяет миграции (четыре фиксированных типа работ остаются).
 В production Express нет тестового reset endpoint. Основная БД не изменяется.
+
+
+## Аналитическое хранилище: схема и обновление (A01)
+
+Миграция `backend/db/migrations/004_analytics.sql` добавляет отдельную схему
+`analytics` с шестью таблицами. `dim_fields(id,name)`, `dim_crops(id,name,code)` и
+`dim_seasons(id,name,date_start,date_end)` используют стабильные текстовые IDs
+источника. `dim_dates(date,year,month,day)` содержит реальные календарные даты
+сборов; сезон берётся из посева и может пересекать границу календарного года.
+
+`fact_harvests` хранит одну строку на сбор: `harvest_id` — PK, `planting_id` —
+контекст, `field_id/crop_id/season_id/harvest_date` — FK измерений,
+`gross_t numeric(16,4)` — масса в тоннах, `harvested_area numeric(16,4)` — убранная
+площадь в гектарах. Масса неотрицательная, площадь положительная, NaN/Infinity
+отклоняются. План урожайности и площадь посева не копируются в суммируемые факты.
+Все FK остаются внутри analytics: исправления и удаления core не изменяют уже
+опубликованный снимок. Измерения показывают значения последнего refresh, без SCD.
+
+`refreshAnalytics(db)` выполняет синхронное явное обновление в одном клиенте и
+одной REPEATABLE READ транзакции. Сначала пробует advisory transaction lock с
+фиксированным ключом; занятый lock даёт ошибку status409/code
+`ANALYTICS_REFRESH_RUNNING` без ожидания завершения другого refresh. Далее DELETE
+фактов и измерений, INSERT нового снимка и запись `refresh_runs` выполняются в
+одной транзакции. DELETE сохраняет MVCC-версии для старых читателей; TRUNCATE
+не используется. Изменения core между SQL загрузки не смешивают версии источника.
+Любая ошибка откатывает новый снимок и его метаданные целиком.
+
+`refresh_runs(id uuid,completed_at timestamptz,facts_count integer,gross_t numeric)`
+содержит только успешные обновления. UUID генерируется сервером; completed_at
+записывается через `clock_timestamp()` после загрузки фактов. Promise разрешается
+после COMMIT с `{ id:string, completedAt:ISO-string, factsCount:number,
+grossHarvest:number }`. Пустое успешное обновление создаёт запись с нулями;
+до первого обновления таблица runs пуста. Исторические записи runs сохраняются,
+но сами факты/измерения представляют только последний снимок.
+
+Индексы поддерживают field/crop/season с датой, отдельную дату, planting и поиск
+последнего refresh. Последующие A02-запросы обязаны читать metadata и данные в
+одной REPEATABLE READ READ ONLY транзакции и не подмешивать изменяемые core-таблицы.
+В A01 HTTP/queryService и UI ещё не подключены; browser/OLAP-приёмка не заявлена.
+004 применена тестовым helper в guarded `agro_manager_test`; основная БД в этом
+этапе не изменялась, там остаются миграции 001–003 до отдельного migrate.

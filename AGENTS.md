@@ -94,6 +94,14 @@
 - В demo-режиме `/documents` использует клиентский `docxtemplater`, стартовые шаблоны из `public/demo-document-templates/` и пользовательские шаблоны из `localStorage`; backend-режим оставлен без изменений.
 - Если меняешь архитектурные правила, маршруты, API-контракты или ограничения проекта, обнови `AGENTS.md` и при необходимости `DOCUMENTATION.md`.
 
+## Аналитическое хранилище A01
+
+- Миграция `004_analytics.sql` создаёт шесть таблиц `analytics`: четыре измерения, `fact_harvests` и `refresh_runs`; миграции 001–003 неизменяемы.
+- `refreshAnalytics(db)` из `backend/src/services/analytics/refreshService.js` возвращает `{ id, completedAt, factsCount, grossHarvest }` после COMMIT. Все SQL используют один transaction client, REPEATABLE READ и `pg_try_advisory_xact_lock`; занятый refresh →409 `ANALYTICS_REFRESH_RUNNING`.
+- Снимок заменяется через DELETE фактов, затем измерений и INSERT; TRUNCATE запрещён ради MVCC readers. `refresh_runs` пополняется в той же транзакции с `clock_timestamp()` после загрузки; ошибка откатывает данные и метаданные.
+- Один факт — один сбор: `harvest_id`, `planting_id`, `field_id`, `crop_id`, `season_id`, `harvest_date`, `gross_t`, `harvested_area`. Явный сезон независим от года календарной даты. План и площадь посева не дублируются в фактах; внешних ключей из analytics в core нет.
+- A02 должен читать факты/измерения и metadata в одной REPEATABLE READ READ ONLY транзакции. A01 не подключает HTTP routes, queryService или UI; основная миграция/сквозная OLAP-приёмка проверяются отдельными этапами.
+
 ## После изменений
 
 В финале всегда давай команды:

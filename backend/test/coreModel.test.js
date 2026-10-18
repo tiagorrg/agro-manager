@@ -96,8 +96,9 @@ test('DATE serializes as the same YYYY-MM-DD in UTC and Europe/Moscow', async ()
 
 test('safe reset removes core and analytics before rebuilding the migrations', async () => {
   await base();
-  await db.query('CREATE SCHEMA analytics; CREATE TABLE analytics.probe(id integer)');
+  await db.query('CREATE TABLE analytics.probe(id integer)');
   db = await resetTestDatabase();
   assert.equal((await db.query('SELECT count(*)::int AS n FROM core.fields')).rows[0].n, 0);
-  assert.equal((await db.query("SELECT to_regnamespace('analytics') AS name")).rows[0].name, null);
+  assert.equal((await db.query("SELECT to_regclass('analytics.probe') AS name")).rows[0].name, null);
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM analytics.fact_harvests')).rows[0].n, 0);
 });
