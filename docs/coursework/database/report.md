@@ -344,7 +344,7 @@ NUMERIC — точная pg-строка с четырьмя знаками, DAT
 всех пяти сущностей в XML-подобном caller transaction. Сам XML не реализовывался.
 
 Ошибки новых HTTP: `{ok:false,error:{code,message,details?}}`.
-Неверный DTO/JSON/фильтр — 400 INVALID_REQUEST; отсутствующая запись — 404
+Неверный DTO/JSON/фильтр или numeric overflow 22003 — 400 INVALID_REQUEST; отсутствующая запись — 404
 NOT_FOUND; 23505/23503 — 409 CONFLICT; 23514/предметное правило — 422
 VALIDATION_ERROR; исчерпанные 40001/40P01 — 409 CONCURRENT_CHANGE; недоступная БД —
 503 DATABASE_UNAVAILABLE; неизвестная ошибка — 500 INTERNAL_SERVER_ERROR без
@@ -394,3 +394,22 @@ ER-модель, учебный SQL-каталог, XML, аналитическ�
 ещё не выполнялись. Dashboard/reports/recommendations и источник данных документов
 пока используют массивы. C04 подтверждает перечисленные CRUD и SQL-карточку поля,
 а не полную готовность миграции приложения.
+
+### C04: исправления после review, раунд 1
+
+Пять репозиториев сохраняются отдельно; общий алгоритм частичного UPDATE
+(доверенные table/column maps, параметры значений, пустой patch) вынесен в
+`repositories/updateRecord.js`. Поведение CRUD/SQL guards не менялось.
+Переполнение NUMERIC после округления (SQLSTATE 22003) теперь даёт безопасный
+400 INVALID_REQUEST вместо 500. Само округление остаётся PostgreSQL, без повторения
+его правил через JavaScript float. NUMERIC(16,4) area: максимальное представимое
+значение 999999999999.9999 сохраняется точно; следующий граничный JSON number
+округляется JavaScript до 1e12 и уже отклоняется DTO-валидатором.
+
+TDD RED для plannedYield=99999999.99996: **16 PASS / 1 FAIL**, ответ 500 вместо 400.
+После исправления focused-команда
+`PATH=/opt/homebrew/opt/node@22/bin:$PATH npm --prefix backend test -- test/referenceDataApi.test.js test/plantingsApi.test.js`
+дала **21/21 PASS**, 0 FAIL, 0 SKIP. Проверены POST/PUT переполнения и rollback,
+допустимые границы plannedYield/area, пустой PUT всех пяти сущностей и прежние
+API-сценарии. Полный backend повторно не запускался для этого локального исправления;
+68/68 выше относится к предыдущему C04-срезу.

@@ -1,6 +1,7 @@
 function errorHandler(error, req, res, next) {
   if (res.headersSent) return next(error);
   const mappings = {
+    '22003': [400, 'INVALID_REQUEST', 'Число выходит за допустимые границы'],
     '23505': [409, 'CONFLICT', 'Запись уже существует'],
     '23503': [409, 'CONFLICT', 'Запись связана с другими данными'],
     '23514': [422, 'VALIDATION_ERROR', 'Нарушено ограничение данных'],

@@ -1,3 +1,4 @@
+const { createUpdater } = require('./updateRecord');
 // Column identifiers are a closed local map; every external value is bound.
 const columns = {
   cropId: 'crop_id',
@@ -33,21 +34,7 @@ async function create(client, input) {
     )
   ).rows[0];
 }
-async function update(client, id, patch) {
-  const keys = Object.keys(columns).filter(key => Object.hasOwn(patch, key));
-  if (!keys.length) return get(client, id);
-  const assignments = keys
-    .map((key, index) => `${columns[key]}=$${index + 2}`)
-    .join(',');
-  return (
-    (
-      await client.query(
-        `UPDATE core.plantings SET ${assignments} WHERE id=$1 RETURNING *`,
-        [id, ...keys.map(key => patch[key])],
-      )
-    ).rows[0] || null
-  );
-}
+const update = createUpdater({ table: 'core.plantings', columns, get });
 async function remove(client, id) {
   return (
     (

@@ -922,7 +922,7 @@ SQL защищает историю/площади/диапазон сезона
 
 | Ситуация | HTTP / code |
 |---|---|
-| DTO/JSON/фильтр | 400 INVALID_REQUEST |
+| DTO/JSON/фильтр или numeric overflow 22003 после округления | 400 INVALID_REQUEST |
 | Запись или явный сезон отсутствует | 404 NOT_FOUND |
 | UNIQUE 23505 / FK 23503 | 409 CONFLICT |
 | CHECK/SQL domain 23514 | 422 VALIDATION_ERROR |

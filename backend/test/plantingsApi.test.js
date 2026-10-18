@@ -59,6 +59,10 @@ test('planting CRUD uses persisted numeric DTO and immutable parent links', asyn
   assert.equal(updated.body.area, 50);
   assert.equal(updated.body.cropId, 'c2');
   assert.equal(updated.body.plannedYield, null);
+  assert.deepEqual(
+    (await request('/plantings/' + id, 'PUT', {})).body,
+    updated.body,
+  );
   assert.equal(
     (await request('/plantings/' + id, 'PUT', { fieldId: 'unplanted' })).status,
     422,

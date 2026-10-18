@@ -80,6 +80,10 @@ for (const [entity, input] of Object.entries(definitions)) {
     });
     assert.equal(updated.status, 200);
     assert.equal(updated.body.name, 'Новое имя');
+    assert.deepEqual(
+      (await request(`/${entity}/${created.body.id}`, 'PUT', {})).body,
+      updated.body,
+    );
     for (const [key, value] of Object.entries(input))
       if (key !== 'name') assert.deepEqual(updated.body[key], value);
     const listed = await request(
@@ -373,6 +377,58 @@ test('stored XML values retain all four decimal places beyond JS precision', asy
       await request('/fields', 'POST', {
         name: 'HTTP number required',
         area: '12.3456',
+      })
+    ).status,
+    400,
+  );
+});
+
+test('rounded NUMERIC overflow is a 400 DTO error and area boundaries stay finite', async () => {
+  const overflow = await request('/crops', 'POST', {
+    ...definitions.crops,
+    plannedYield: 99999999.99996,
+  });
+  assert.equal(overflow.status, 400);
+  assert.equal(overflow.body.error.code, 'INVALID_REQUEST');
+  assert.equal(
+    (await db.query('SELECT count(*)::int n FROM core.crops')).rows[0].n,
+    0,
+  );
+
+  const crop = await request('/crops', 'POST', {
+    ...definitions.crops,
+    plannedYield: 99999999.9999,
+  });
+  assert.equal(crop.status, 201);
+  assert.equal(crop.body.plannedYield, 99999999.9999);
+  const update = await request('/crops/' + crop.body.id, 'PUT', {
+    plannedYield: 99999999.99996,
+  });
+  assert.equal(update.status, 400);
+  assert.equal(
+    (await request('/crops/' + crop.body.id)).body.plannedYield,
+    99999999.9999,
+  );
+
+  const field = await request('/fields', 'POST', {
+    name: 'Предельная площадь',
+    area: 999999999999.9999,
+  });
+  assert.equal(field.status, 201);
+  assert.ok(Number.isFinite(field.body.area));
+  assert.equal(
+    (
+      await db.query('SELECT area FROM core.fields WHERE id=$1', [
+        field.body.id,
+      ])
+    ).rows[0].area,
+    '999999999999.9999',
+  );
+  assert.equal(
+    (
+      await request('/fields', 'POST', {
+        name: 'Переполнение',
+        area: 999999999999.99996,
       })
     ).status,
     400,
