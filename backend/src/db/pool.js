@@ -7,9 +7,12 @@ function createDatabase(config = process.env.DATABASE_URL) {
     connectionTimeoutMillis: 3000,
     ...(typeof config === 'string' ? { connectionString: config } : config),
   });
-  // Idle connections can fail independently of a query. The next request
-  // reconnects or returns the standard unavailable response.
-  pool.on('error', () => {});
+  // Keep idle failures visible without logging connection data or raw messages.
+  pool.on('error', (error) => {
+    const code = typeof error.code === 'string' && /^(?:[0-9A-Z]{5}|E[A-Z0-9_]{1,31})$/.test(error.code)
+      ? error.code : 'UNKNOWN';
+    console.error('PostgreSQL idle connection error:', code);
+  });
   return {
     pool,
     query: (text, values) => pool.query(text, values),

@@ -150,3 +150,27 @@ test('/health/db returns 503 when PostgreSQL is unavailable', async () => {
     assert.equal((await fetch(`${app.url}/health`)).status, 200);
   } finally { await app.close(); await unavailable.end(); }
 });
+
+test('idle PostgreSQL failures log only a safe error code', async (context) => {
+  const output = [];
+  context.mock.method(console, 'error', (...args) => output.push(args));
+  const control = createDatabase(process.env.TEST_DATABASE_URL);
+  const client = await db.pool.connect();
+  const pid = (await client.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+  client.release();
+  const idleError = new Promise((resolve) => db.pool.once('error', resolve));
+  try {
+    await control.query('SELECT pg_terminate_backend($1)', [pid]);
+    const error = await idleError;
+    assert.equal(error.code, '57P01');
+    assert.deepEqual(output, [['PostgreSQL idle connection error:', '57P01']]);
+    assert.ok(!JSON.stringify(output).includes(error.message));
+
+    const secretUri = 'postgresql://private:secret@localhost/private';
+    const message = `Connection failed: ${secretUri}`;
+    db.pool.emit('error', Object.assign(new Error(message), { code: secretUri }));
+    assert.deepEqual(output[1], ['PostgreSQL idle connection error:', 'UNKNOWN']);
+    assert.ok(!JSON.stringify(output).includes(message));
+    assert.ok(!JSON.stringify(output).includes(secretUri));
+  } finally { await control.end(); }
+});
