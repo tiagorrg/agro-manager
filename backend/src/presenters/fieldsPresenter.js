@@ -31,4 +31,17 @@ function field(row, seasonId = null) {
       : null,
   };
 }
-module.exports = { storedField, physicalField, field };
+// Child query rows carry the physical field plus seasonal planting context.
+function relatedField(row) {
+  return field(
+    {
+      ...row.field_record,
+      ...row,
+      id: row.field_id,
+      area: row.field_record.area,
+      name: row.field_record.name,
+    },
+    row.season_id,
+  );
+}
+module.exports = { storedField, physicalField, field, relatedField };

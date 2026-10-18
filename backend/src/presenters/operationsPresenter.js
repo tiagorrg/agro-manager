@@ -1,4 +1,4 @@
-const { field: presentField } = require('./fieldsPresenter');
+const { relatedField } = require('./fieldsPresenter');
 const { asIsoDate: d } = require('./numericDate');
 const { equipment, relatedCrop } = require('./referenceDataPresenter');
 // Read projection shared by field detail and the later operation service.
@@ -29,18 +29,7 @@ function operation(row, field) {
     equipmentList,
     equipmentId: equipmentList.length === 1 ? equipmentList[0].id : null,
     equipment: equipmentList.length === 1 ? equipmentList[0] : null,
-    field:
-      field ??
-      presentField(
-        {
-          ...row.field_record,
-          ...row,
-          id: row.field_id,
-          area: row.field_record.area,
-          name: row.field_record.name,
-        },
-        row.season_id,
-      ),
+    field: field ?? relatedField(row),
     crop: relatedCrop(row),
   };
 }

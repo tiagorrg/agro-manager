@@ -36,6 +36,23 @@ const input = { plantingId: 'p', type: 'Посев', plannedDate: '2026-05-01' }
 test('completion requires actual date', async () => {
   const created = await request('/operations', 'POST', input);
   assert.equal(created.status, 201);
+  assert.deepEqual(created.body.field, {
+    id: 'f',
+    name: 'Поле',
+    area: 100,
+    cadastralNumber: null,
+    coordinates: null,
+    seasonId: 's',
+    planting: {
+      id: 'p',
+      fieldId: 'f',
+      seasonId: 's',
+      cropId: 'c',
+      area: 100,
+      plannedYield: null,
+    },
+    currentCrop: { id: 'c', name: 'Пшеница' },
+  });
   const id = created.body.id,
     originalPlannedDate = created.body.plannedDate;
   const response = await request(`/operations/${id}/status`, 'PATCH', {

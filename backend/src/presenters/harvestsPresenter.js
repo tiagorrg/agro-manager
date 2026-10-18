@@ -1,4 +1,4 @@
-const { field: presentField } = require('./fieldsPresenter');
+const { relatedField } = require('./fieldsPresenter');
 const { asFiniteNumber: n, asIsoDate: d } = require('./numericDate');
 const { relatedCrop } = require('./referenceDataPresenter');
 function harvest(row, field) {
@@ -13,18 +13,7 @@ function harvest(row, field) {
     harvestedArea: n(row.harvested_area),
     yield: n(row.yield),
     grainQuality: row.grain_quality,
-    field:
-      field ??
-      presentField(
-        {
-          ...row.field_record,
-          ...row,
-          id: row.field_id,
-          area: row.field_record.area,
-          name: row.field_record.name,
-        },
-        row.season_id,
-      ),
+    field: field ?? relatedField(row),
     crop: relatedCrop(row),
   };
 }

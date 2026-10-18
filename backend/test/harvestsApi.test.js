@@ -41,6 +41,23 @@ const input = {
 test('harvest registration returns persisted DTO and computed yield', async () => {
   const response = await request('/harvests', 'POST', input);
   assert.equal(response.status, 201);
+  assert.deepEqual(response.body.field, {
+    id: 'f',
+    name: 'Поле',
+    area: 100,
+    cadastralNumber: null,
+    coordinates: null,
+    seasonId: 's',
+    planting: {
+      id: 'p',
+      fieldId: 'f',
+      seasonId: 's',
+      cropId: 'c',
+      area: 100,
+      plannedYield: null,
+    },
+    currentCrop: { id: 'c', name: 'Пшеница' },
+  });
   assert.equal(response.body.plantingId, 'p');
   assert.equal(response.body.grossHarvest, 25.1234);
   assert.equal(response.body.yield, 25.1234);
