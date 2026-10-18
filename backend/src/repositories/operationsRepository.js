@@ -72,6 +72,25 @@ async function replaceEquipment(client, id, equipmentIds) {
       [id, equipmentId],
     );
 }
+// Add one pair without replacing other equipment; shared with XML's final phase.
+async function createAssignment(client, { operationId, equipmentId }) {
+  return (await client.query(
+    'INSERT INTO core.operation_equipment(operation_id,equipment_id) VALUES ($1,$2) RETURNING operation_id AS "operationId",equipment_id AS "equipmentId"',
+    [operationId, equipmentId],
+  )).rows[0];
+}
+async function getAssignment(client, { operationId, equipmentId }) {
+  return (await client.query(
+    'SELECT operation_id AS "operationId",equipment_id AS "equipmentId" FROM core.operation_equipment WHERE operation_id=$1 AND equipment_id=$2',
+    [operationId, equipmentId],
+  )).rows[0] || null;
+}
+async function getType(client, code) {
+  return (await client.query('SELECT code,name FROM core.operation_types WHERE code=$1', [code])).rows[0] || null;
+}
+async function createType(client, { code, name }) {
+  return (await client.query('INSERT INTO core.operation_types(code,name) VALUES ($1,$2) RETURNING code,name', [code, name])).rows[0];
+}
 async function remove(client, id) {
   return (
     (
@@ -90,4 +109,4 @@ async function findDefaultPlanting(client, fieldId, seasonId) {
     )
   ).rows;
 }
-module.exports = { list, get, create, update, remove, findDefaultPlanting };
+module.exports = { list, get, create, update, remove, findDefaultPlanting, createAssignment, getAssignment, getType, createType };

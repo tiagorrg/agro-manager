@@ -6,6 +6,7 @@ function createApp({ db }) {
   const app = express();
   app.locals.db = db;
   app.use(cors());
+  app.use('/data-exchange', require('./routes/dataExchange'));
   app.use(express.json({ limit: '15mb' }));
 
   app.use('/fields', require('./routes/fields'));

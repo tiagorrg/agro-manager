@@ -1020,7 +1020,7 @@ SQL защищает историю/площади/диапазон сезона
 
 Документы сохраняют собственный существующий success/error-envelope.
 
-Внутренний XML-контракт core-сервисов (X01 реализует формат ниже; транзакционный обмен X02 ещё не подключён):
+Внутренний XML-контракт core-сервисов (X01 — формат, X02 — транзакционный обмен и HTTP ниже):
 `createInTransaction(client,inputWithId)`/`getStoredInTransaction(client,id)`
 возвращают camelCase physical stored-record без enriched DTO; NUMERIC остаётся
 точной строкой PostgreSQL с четырьмя знаками, DATE — `YYYY-MM-DD`. Внутренний create
@@ -1585,8 +1585,8 @@ Production index shutdown относится к отдельному F02; эти
 `v1.schema.json`; прямые backend-зависимости — `saxes@5.0.1`, `ajv@8.20.0`.
 `parseExchangeXml(xml: string)` и `serializeExchangeXml(dataset)` возвращают
 ExchangeDataset и XML соответственно; `validateExchangeDataset(dataset)`
-возвращает массив ImportIssue без запросов к БД или сети. Эти модули ещё не
-подключены к HTTP или UI, экспорт из БД и запись в БД относятся к X02.
+возвращает массив ImportIssue без запросов к БД или сети. X02 использует эти модули
+в HTTP-импорте/экспорте PostgreSQL; UI X03 ещё не реализован.
 
 Корень: `<agro-data version="1" areaUnit="ha" massUnit="t" yieldUnit="c/ha">`.
 Обязательные коллекции / элементы:
@@ -1613,19 +1613,21 @@ DATE — реальная дата YYYY-MM-DD, TIME — полное HH:mm:ss, n
 Даты сезона могут пересекать год; работы и сборы проверяются по явному сезону.
 
 `operationTypes` содержит `{code,name}`: code — реальный PK из четырёх кодов core,
-name — хранимый текст. Сравнение изменённого имени с БД и конфликт 409 — X02.
+name — хранимый текст. X02 сравнивает его с БД и возвращает 409 при отличии.
 Операции содержат physical camelCase поля, без equipmentIds, enriched field/crop,
 seasonId, status или совместимой date; техника — отдельные пары assignment.
-В X02 `harvest.massTonnes` нужно сопоставить с stored `grossHarvest`, а пары техники
-— с параметром equipmentIds core-service; числовые строки не переводить в Number.
+X02 сопоставляет `harvest.massTonnes` с stored `grossHarvest` без Number. Новая
+операция создаётся с пустым equipmentIds; отдельные пары добавляются в конце через
+shared core hook, включая пары для уже существующей операции. Существующие
+назначения не заменяются и не удаляются; счётчик отражает именно новые пары.
 
 Вход ограничен 15 MiB UTF-8 до парсинга, глубиной 32 и суммой 100000 записей во время
 парсинга. Размер выходного XML тоже ограничен 15 MiB. SAX event stack применяет
 whitelist и отклоняет неизвестные атрибуты/элементы, повторные элементы/коллекции;
 Ajv проверяет shape/types без coercion. DTD отклоняется событием doctype,
 неизвестные сущности запрещены; внешние загрузчики отсутствуют. XML 1.0/UTF-8 —
-единственная поддерживаемая декларация. Декодирование HTTP-байтов с fatal UTF-8
-проверкой и лимитом тела добавит X02; X01 принимает уже декодированную строку.
+единственная поддерживаемая декларация. X02 декодирует raw HTTP-байты через
+`TextDecoder(utf-8, {fatal:true})`; X01 принимает уже декодированную строку.
 
 Ошибки выбрасываются с status/code/details: синтаксис, DTD, неизвестная entity →
 400 INVALID_XML; превышение лимита → 400 XML_LIMIT_EXCEEDED; семантика набора →
@@ -1633,13 +1635,65 @@ Ajv проверяет shape/types без coercion. DTD отклоняется �
 index=-1 и collection=`$dataset` используются для ошибок уровня набора,
 index — индекс записи с нуля. Число предметных диагностик ограничено 100.
 Проверяются дубли ID/идентичности assignment, локальные площади/даты, пары времени и
-фактическая дата завершения. Отсутствующие в файле FK допустимы: X02 проверит
+фактическая дата завершения. Отсутствующие в файле FK допустимы: X02 проверяет
 объединённые file+DB ссылки, конфликты и суммы в одной SERIALIZABLE транзакции.
 Коллизии business keys (name/code/cadastralNumber/regNumber/fieldId+seasonId)
-отложены до X02, где классифицируются как 409, в том числе внутри одного файла.
+классифицируются X02 как 409, в том числе внутри одного файла.
 
 Проверка формата: `npm --prefix backend test -- test/xmlFormat.test.js`.
 Fixture `backend/test/fixtures/xml/valid-v1.xml` содержит озимый сезон, кириллицу,
 XML-метасимволы, nullable качество и две единицы техники. Тест с локальным HTTP
 listener подтверждает 0 запросов для внешнего DTD; отдельный процесс запрещает
 загрузку DB/network клиентов при реальном parse/serialize.
+
+
+### XML v1: обмен PostgreSQL и HTTP (X02)
+
+`xmlExportService.exportDataset(db)` читает физические строки через
+`exchangeRepository.readDataset(client)` в одной `REPEATABLE READ READ ONLY`
+транзакции. Коллекции упорядочены по id, operationTypes по code, назначения по
+operationId/equipmentId (SQL collation C). Аудит, технические версии родителей,
+аналитические таблицы и enriched DTO не экспортируются.
+
+`xmlImportService.importDataset(db,dataset)` использует один SERIALIZABLE client
+и до трёх полных попыток C01. Внутри callback повторно проверяются schema,
+существующие значения, natural keys, file+DB FK, даты сезона и суммарная площадь
+сборов. Добавление идёт в порядке field/crop/season/type/equipment → planting →
+operation/harvest → assignment через `createInTransaction`. Same ID/code с теми же
+physical values пропускается, отличие →409. Сравнение JSON не зависит от порядка
+ключей, decimal/date/time/null и хранимый текст сохраняются точно.
+
+`operationsService` предоставляет внутренние hooks
+`createAssignmentInTransaction(client,{operationId,equipmentId})` /
+`getAssignmentStoredInTransaction(client,pair)` и
+`createTypeInTransaction(client,{code,name})` /
+`getTypeStoredInTransaction(client,code)`. Они не открывают транзакций и не
+публикуют нового CRUD API. Разрешены только четыре известных type code;
+существующий name не нормализуется и не перезаписывается. Assignment имеет
+идентичность пары и может добавляться к existing operation без изменения других
+назначений. Урожай записывается через `core.register_harvest`, аудит автоматически
+создают SQL triggers; отказ откатывает и записи, и аудит.
+
+| Маршрут | Контракт |
+|---|---|
+| GET `/data-exchange/export` | 200 `application/xml; charset=utf-8`, attachment `agro-manager-v1.xml` |
+| POST `/data-exchange/import` | raw `application/xml`, UTF-8; 200 `{added,skipped}`, каждый объект содержит девять счётчиков коллекций |
+| Ошибка Content-Type | 415; проверка до глобального express.json, включая malformed JSON с application/json |
+| Размер тела >15 MiB | 413 XML_LIMIT_EXCEEDED; ровно 15 MiB допустимы |
+| Битый UTF-8 / синтаксис XML | 400 INVALID_XML |
+| Same ID с отличием / natural key | 409 CONFLICT |
+| Missing FK / площадь / дата | 422 INVALID_XML_DATASET |
+| Исчерпаны 40001/40P01 | 409 CONCURRENT_CHANGE, весь файл откатан |
+
+Ошибка возвращает `{ok:false,error:{code,message,details}}`, details — ImportIssue[]
+с collection/index/id?/code/message. Индекс с нуля, -1 для ошибок всего файла.
+HTTP-ответ отправляется после завершения транзакции; callback не имеет внешних
+side effects. Сжатые HTTP-тела не принимаются. Лимиты чистого X01 parser/serializer
+остаются отдельными: размер/глубина/число записей →400 XML_LIMIT_EXCEEDED.
+
+Проверка: `npm --prefix backend test -- test/xmlDatabase.test.js` — 14 PASS.
+Тесты работают только с guarded `_test` PostgreSQL: roundtrip через пустую БД с
+четырьмя seed type rows, idempotency, точные NUMERIC/JSON/text, file+DB ссылки,
+late SQL rollback с audit, concurrent export snapshot, concurrent import/harvest
+с повторной проверкой площади и исчерпание retry через реальный HTTP.
+UI обмена X03, browser acceptance и deployment этим этапом не подтверждаются.

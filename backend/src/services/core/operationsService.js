@@ -163,6 +163,23 @@ function createOperationsService({ db }) {
       storedOperation(await createRow(client, input)),
     getStoredInTransaction: async (client, id) =>
       storedOperation(await getRow(client, id)),
+    // Caller owns the transaction. Pair insertion never replaces existing pairs.
+    createAssignmentInTransaction: (client, input) =>
+      repository.createAssignment(client, v.validate(input, {
+        operationId: v.text, equipmentId: v.text,
+      }, ['operationId', 'equipmentId'])),
+    getAssignmentStoredInTransaction: (client, input) =>
+      repository.getAssignment(client, v.validate(input, {
+        operationId: v.text, equipmentId: v.text,
+      }, ['operationId', 'equipmentId'])),
+    createTypeInTransaction: (client, input) =>
+      repository.createType(client, v.validate(input, {
+        code: value => types.includes(value), name: v.text,
+      }, ['code', 'name'])),
+    getTypeStoredInTransaction: (client, code) => {
+      if (!types.includes(code)) throw v.invalid('Неизвестный код типа работы');
+      return repository.getType(client, code);
+    },
   };
 }
 module.exports = { createOperationsService };
