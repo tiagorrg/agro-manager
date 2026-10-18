@@ -32,6 +32,11 @@ test("static demo core forms, map, calendar, historical crops and DOCX without E
   await expect(page.getByTestId(`harvest-${result.harvestId}`)).toContainText(
     "25 ц/га",
   );
+  const savedHarvest = await page.evaluate((id) =>
+    JSON.parse(localStorage.getItem('agro_demo_v2:database')!).harvests.find(
+      (harvest: { id: string }) => harvest.id === id), result.harvestId);
+  expect(savedHarvest.grossHarvest).toBe(25);
+  expect(savedHarvest.harvestedArea).toBe(10);
   expect(backendRequests).toEqual([]);
 });
 test("guest has read-only core and reference navigation", async ({ page }) => {

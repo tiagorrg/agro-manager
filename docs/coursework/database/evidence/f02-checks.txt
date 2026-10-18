@@ -1,0 +1,165 @@
+F02 measured check excerpts, 2026-10-18
+Node22.15.0 / native PostgreSQL17.11
+Playwright1.60.0 + env Chromium151.0.7922.34 override
+gstack manual HeadlessChrome145.0.7632.6
+Paths are normalized; URL credentials are never recorded.
+
+COMMAND: node production lifecycle: RED before fix
+ok 1 - production SIGTERM closes completed keepalive /health and releases its port
+# shutdownMs=6
+ok 2 - production SIGTERM closes completed keepalive /health/db and releases its port
+# shutdownMs=4
+not ok 3 - production SIGTERM bounds unfinished HTTP headers while the client stays open
+  error: 'Production backend did not drain HTTP connections within 4500ms'
+# tests 3
+# pass 2
+# fail 1
+# cancelled 0
+# skipped 0
+# duration_ms 5050.158292
+
+COMMAND: node production lifecycle: GREEN after fix
+ok 1 - production SIGTERM closes completed keepalive /health and releases its port
+# shutdownMs=6
+ok 2 - production SIGTERM closes completed keepalive /health/db and releases its port
+# shutdownMs=3
+ok 3 - production SIGTERM bounds unfinished HTTP headers while the client stays open
+# shutdownMs=2007
+# tests 3
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# duration_ms 2453.481542
+
+COMMAND: node --test scripts/startPostgresqlE2e.test.js
+ok 1 - SIGTERM during pending reset waits for preparation cleanup and never spawns
+ok 2 - SIGTERM during pending seed waits for preparation cleanup and never spawns
+ok 3 - SIGTERM while restart waits for old worker exit prevents replacement and shares shutdown
+ok 4 - SIGTERM during replacement readiness aborts its wait and stops that owned replacement
+ok 5 - preparation failure cleans controller identity and removes signal handlers without a child
+ok 6 - readiness failure stops the spawned worker before cleaning controller state
+ok 7 - unexpected worker exit shuts down controller and late restart cannot spawn
+ok 8 - repeated shutdown stops and cleans exactly once
+# tests 8
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# duration_ms 53.679791
+
+COMMAND: DB_TRANSFER_MODE=native PG_BIN=<local PostgreSQL17 bin> npm --prefix backend test
+# TRANSFER_PROOF {"sourceName":"agro_manager_test","targetName":"agro_restore_ac09b764c1844db6adfaabc5183287ec","mode":"native","tables":17,"audit":100,"facts":40,"migrations":4,"fullRowsEqual":true,"httpCrud":true}
+# ROLLBACK_PROOF {"targetName":"agro_restore_15111d06f0f44060bbe747f8f3225d17","targetCreated":true,"userTables":0}
+# tests 170
+# pass 170
+# fail 0
+# cancelled 0
+# skipped 0
+# duration_ms 18946.746083
+
+COMMAND: focused HarvestList Jest RED
+FAIL src/components/HarvestList.test.tsx
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 2 total
+Time:        0.91 s
+
+COMMAND: focused HarvestList Jest GREEN
+PASS src/components/HarvestList.test.tsx
+Test Suites: 1 passed, 1 total
+Tests:       2 passed, 2 total
+Time:        1.346 s
+
+COMMAND: CI=true npm test -- --watchAll=false
+PASS src/shared/demo/storage.test.ts
+PASS src/components/HarvestList.test.tsx
+PASS src/shared/api/seasonQueries.test.ts
+PASS src/shared/lib/useSeasonData.test.tsx
+PASS src/shared/lib/geo.test.ts
+PASS src/store/mapStore.test.ts
+PASS src/shared/api/dataExchange.demo.test.ts
+PASS src/components/HarvestPivotTable.test.tsx
+PASS src/store/seasonStore.test.ts
+PASS src/shared/api/analytics.test.ts
+PASS src/shared/api/dataExchange.test.ts
+PASS src/components/XmlImportPanel.test.tsx
+PASS src/components/seasonContracts.test.tsx
+PASS src/shared/demo/seasonalData.test.ts
+PASS src/pages/Analytics/Analytics.test.tsx
+PASS src/components/ProductionForms.test.tsx
+PASS src/pages/FieldDetail/seasonDialogs.test.tsx
+Test Suites: 17 passed, 17 total
+Tests:       103 passed, 103 total
+Time:        6.749 s
+
+COMMAND: npm run type-check
+
+> agro-manager@0.1.0 type-check
+> tsc --noEmit
+
+
+COMMAND: npm run build
+Browserslist: browsers data (caniuse-lite) is 9 months old. Please run:
+Browserslist: browsers data (caniuse-lite) is 9 months old. Please run:
+Compiled successfully.
+  263.45 kB (+6.24 kB)  build/static/js/main.23915807.js
+  13.81 kB              build/static/css/main.62c4b9a2.css
+
+COMMAND: npm run build:pages
+Browserslist: browsers data (caniuse-lite) is 9 months old. Please run:
+Browserslist: browsers data (caniuse-lite) is 9 months old. Please run:
+Compiled successfully.
+  257.24 kB  build/static/js/main.81dd25f4.js
+  13.81 kB   build/static/css/main.62c4b9a2.css
+
+COMMAND: AGRO_E2E_MODE=postgresql npx playwright test e2e/postgresql.spec.ts
+  ✓  1 e2e/postgresql.spec.ts:5:5 › PostgreSQL core forms, DOCX, calendar, historical crop and persistence after owned backend restart (17.3s)
+  ✓  2 e2e/postgresql.spec.ts:44:5 › guest has read-only core and reference navigation (2.6s)
+  ✓  3 e2e/postgresql.spec.ts:48:5 › XML export and import into empty verified test DB, repeat skip, failed file preservation and DOCX regression (15.8s)
+  ✓  4 e2e/postgresql.spec.ts:115:5 › guest can export XML and sees no import controls; navigation fits desktop and mobile (2.1s)
+  ✓  5 e2e/postgresql.spec.ts:132:5 › OLAP slice pivot consolidate drilldown; correction and deletion stay stale until explicit refresh (3.0s)
+  ✓  6 e2e/postgresql.spec.ts:196:5 › guest OLAP initial state is read-only and never silently refreshes (1.5s)
+  ✓  7 e2e/postgresql.spec.ts:207:5 › saved harvest survives backend restart (2.4s)
+  7 passed (59.2s)
+
+COMMAND: AGRO_E2E_MODE=demo npx playwright test e2e/demo.spec.ts
+  ✓  1 e2e/demo.spec.ts:4:5 › static demo core forms, map, calendar, historical crops and DOCX without Express (6.9s)
+  ✓  2 e2e/demo.spec.ts:42:5 › guest has read-only core and reference navigation (1.5s)
+  ✓  3 e2e/demo.spec.ts:45:5 › damaged demo storage offers exact backup and retry without resetting data or templates (1.3s)
+  ✓  4 e2e/demo.spec.ts:80:5 › first no-season state offers creation and becomes usable (1.7s)
+  ✓  5 e2e/demo.spec.ts:109:5 › mobile field form and season selector fit a 375px viewport (1.4s)
+  ✓  6 e2e/demo.spec.ts:124:5 › demo XML explains server requirement without exchange network calls and mobile link works (2.3s)
+  ✓  7 e2e/demo.spec.ts:140:5 › demo OLAP is explicitly server-only without analytics or XML requests (1.8s)
+  7 passed (19.0s)
+
+SQL checker: guarded agro_manager_test reset + canonical seed + analytics refresh, then
+COURSEWORK_DATABASE_URL=TEST_DATABASE_URL in child environment (values not printed).
+npm --prefix backend run coursework:check: ok=true;21queries.
+coverage: projection21,selection20,union3,intersection3,difference3,cross_join3,
+conditional_join3,natural_join3,rename21. restoreTargets=[] after cleanup.
+
+Main migration: before001_core/002_core_rules/003_operation_audit;
+existing runner applied pending004_analytics only. Before/after10core table
+ordered JSON SHA256/counts identical (f02-main-before/after.json).
+Audit0 unchanged, analytics facts0/refreshRuns0/refreshedAt=null.
+Final readonly recheck after all browser checks: same hashes and registry.
+Compose config --quiet exit0; runtime Docker BLOCKED (root-owned Docker.raw).
+
+Manual gstack localhost sequence, actual browser145.0.7632.6:
+1. Owned guarded supervisor3310 + CRA3311; agronomist login through form.
+2. Map: season2026→2025, selectfield1;10polygons/921.7ha/selectedfield visible.
+   Screenshot f02-map-season.png. External tiles gray: OSM ERR_NO_SUPPORTED_PROXIES.
+3. Fields→field1→Register harvest; date2025-07-15,mass1,area121.
+   POST /harvests422; alert "Нарушено ограничение данных", input retained.
+   Screenshot f02-form-error.png; existing row583,2t/120,5ha/48,3983c-ha.
+4. XML: UI export clicked; same test snapshot supplied to file input; UI import.
+   added0 across all9collections; skipped10/2/5/4/7/50/50/40/50.
+   Screenshot f02-xml-repeat.png; repeat import no domain changes.
+5. OLAP: initial snapshot absent; click Create snapshot in TEST DB only.
+   Select all seasons; turn table; consolidate; drilldown40rows.
+   total13986.7t/3686.8ha/37.9372c-ha; global season2025 unchanged.
+   screenshot f02-analytics-desktop.png; mobile375 documentWidth375,
+   tables have local horizontal scrolling; f02-analytics-mobile.png.
+6. All5PNGs opened and visually inspected. Analytics reload console: no errors.
+   Earlier Dashboard/map console external weather/OSM proxy failures separated.
+No main refresh. Owned servers/browser stopped; no public deployment.

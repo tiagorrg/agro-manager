@@ -202,3 +202,37 @@ test('guest OLAP initial state is read-only and never silently refreshes', async
   await expect(page.getByRole('button',{name:'Создать снимок',exact:true})).toHaveCount(0);
   await expect(page.getByRole('button',{name:'Обновить хранилище',exact:true})).toHaveCount(0);
 });
+
+// F02: the named row is edited through the UI, then read through both HTTP and UI.
+test('saved harvest survives backend restart', async ({ page }) => {
+  process.loadEnvFile('backend/.env.local');
+  const { resetTestDatabase, closeTestDatabase } = require('../backend/test/helpers/testDatabase');
+  try {
+    const db = await resetTestDatabase();
+    await db.query(`INSERT INTO core.fields(id,name,area) VALUES ('f02-field','Поле F02',120.5);
+      INSERT INTO core.crops(id,name,code,vegetation_period) VALUES ('f02-crop','Пшеница F02','F02',200);
+      INSERT INTO core.seasons VALUES ('f02-season','Озимый F02','2033-09-01','2034-08-31');
+      INSERT INTO core.plantings(id,field_id,season_id,crop_id,area) VALUES ('f02-planting','f02-field','f02-season','f02-crop',120.5);
+      INSERT INTO core.harvests(id,planting_id,date,gross_t,harvested_area) VALUES ('row','f02-planting','2034-07-01',1,120.5);`);
+  } finally { await closeTestDatabase(); }
+  await login(page);
+  await page.goto('./fields/f02-field');
+  await page.getByTestId('harvest-row').getByRole('button', { name: 'Изменить сбор' }).click();
+  await page.getByLabel('Масса, т').fill('583.2');
+  await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByTestId('harvest-row')).toContainText('583,2');
+  const before = await page.request.get('http://localhost:3310/harvests/row');
+  expect(before.ok()).toBeTruthy();
+  const saved = await before.json();
+  expect(saved.grossHarvest).toBe(583.2);
+  expect(saved.harvestedArea).toBe(120.5);
+  expect(saved.yield).toBeCloseTo(48.39834024896266);
+  await restartOwnedBackend();
+  const after = await page.request.get('http://localhost:3310/harvests/row');
+  expect(after.ok()).toBeTruthy();
+  expect(await after.json()).toEqual(saved);
+  await page.reload();
+  await expect(page.getByTestId('harvest-row')).toContainText('583,2');
+  await expect(page.getByTestId('harvest-row')).toContainText('120,5');
+});

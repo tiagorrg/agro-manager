@@ -127,4 +127,13 @@ git commit -m "Короткое описание изменений по-рус�
 - `db:backup` делает полный custom dump, включая core/audit/analytics/schema_migrations. По умолчанию Docker tools; native17 разрешается только явным `--mode native`/`DB_TRANSFER_MODE=native` и абсолютным `PG_BIN`. Существующий архив не перезаписывать.
 - `db:restore` создаёт новую отдельно названную `agro_restore_*` БД из template0, затем сверяет фактическое имя, владельца и пустоту. Active/source и любая существующая цель (даже пустая) запрещены. `pg_restore --single-transaction`, без clean/overwrite/disable-triggers. Ошибка оставляет собственную новую цель для осмотра; приложение автоматически не переключается.
 - Source URL в `BACKUP_DATABASE_URL` либо `DATABASE_URL`, credentials только в окружении; никаких shell-строк с входными данными. F01 integration reset разрешён только для guarded `agro_manager_test`, cleanup — только созданные текущим тестом цели без FORCE. Основную БД не reset/reseed/restore.
-- Учебные материалы и ограничения: `docs/coursework/database/README.md`. Native PASS не подтверждает Docker execution; F02 и применение004 к основной БД остаются отдельной приёмкой.
+- Учебные материалы и ограничения: `docs/coursework/database/README.md`. Native PASS не подтверждает Docker execution. В F02 применена004 к основной БД с неизменными core/audit; основной snapshot=null (refresh не запускался). Итоговые результаты: `docs/coursework/database/acceptance-results.md`.
+
+
+## Итоговая проверка F02
+
+- Production HTTP shutdown: SIGINT/SIGTERM → stop accepting →2с grace → closeAllConnections → pool.end в close callback. Реальный owned-child regression находится в `backend/test/serverLifecycle.test.js`; незавершённые заголовки не должны держать процесс бесконечно.
+- Полный native backend suite требует `DB_TRANSFER_MODE=native PG_BIN=/absolute/path/to/postgresql17/bin`; он включает реальный backup/restore. Supervisor отдельно: `node --test scripts/startPostgresqlE2e.test.js`.
+- `HarvestList` показывает количества в ru-RU до4знаков; API остаётся числовым. Тест сохранения583.2т/120.5га после restart проверяет API и UI независимо.
+- Основную БД не reseed/reset/refresh для проверки учебных oracle. Main004 применена; точные counts/SHA-256 до/после — в `docs/coursework/database/evidence/f02-main-*.json`.
+- Технический комплект не означает утверждение преподавателем, формальный Word, Docker PASS, внешнее развёртывание или итоговое независимое ревью ветки.

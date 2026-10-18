@@ -1,0 +1,72 @@
+{
+  "database": "agro_manager",
+  "migrations": [
+    {
+      "version": "001_core.sql",
+      "checksum": "b40b1370a1b9bd55c00fb9ea85c57d2f96f05b15004d82e7cae08cf83fc5511e",
+      "applied_at": "2026-10-18T17:49:52.501Z"
+    },
+    {
+      "version": "002_core_rules.sql",
+      "checksum": "5b936a47c05c4c2a0b50d51fc516e6fd8793ed24b635757c3edb075695882afa",
+      "applied_at": "2026-10-18T17:57:42.381Z"
+    },
+    {
+      "version": "003_operation_audit.sql",
+      "checksum": "be43176376bd5878a5432e66ca771f06a321664a4dd0d4224cdcda8b16cedb17",
+      "applied_at": "2026-10-18T17:57:42.384Z"
+    },
+    {
+      "version": "004_analytics.sql",
+      "checksum": "ef56410712738f9a40ec8ce205244f7b732de456795c7b246a822a4b4312ebb0",
+      "applied_at": "2026-10-18T20:30:41.666Z"
+    }
+  ],
+  "core": {
+    "crops": {
+      "count": 2,
+      "sha256": "93d05693bd07700fc0cc65666e7e4f7f17e60ee03dd84e9a2556fdacae4e4bbf"
+    },
+    "equipment": {
+      "count": 7,
+      "sha256": "6ddd905cabe6d79d17cb737992a88cfa1e81d484bbdfd427d5421f71bd529fba"
+    },
+    "fields": {
+      "count": 10,
+      "sha256": "81bb9448cc99fd5e9bd41293ca0a23960c0c3dd456a782ab7ba1e4e0884d423e"
+    },
+    "harvests": {
+      "count": 40,
+      "sha256": "088111aafbc574f18ab26d174ad7756763869d14a5feae3c7c8305444308b118"
+    },
+    "operation_audit": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "operation_equipment": {
+      "count": 50,
+      "sha256": "fd436b421d0b91f80e4448c80173a69073d2ea30aaed750be174f74edc03f2b4"
+    },
+    "operation_types": {
+      "count": 4,
+      "sha256": "bee98c2371f1526563cdca030612fd06a29d3dcab3d2bc2a559b2c7606c42432"
+    },
+    "operations": {
+      "count": 50,
+      "sha256": "a89189392384a60c9fb715e676574b45942f32b403e5a3c90552ba017d08eba6"
+    },
+    "plantings": {
+      "count": 50,
+      "sha256": "cc91e58172114afbddd92f373fe19b8288ddca82cbbe3dc37a98af4e4d7b360b"
+    },
+    "seasons": {
+      "count": 5,
+      "sha256": "81d0739c1aa6bcd96930a9eef8f5a2a046b587c2acdfeb43e50fb3c0606d1a24"
+    }
+  },
+  "analytics": {
+    "facts": "0",
+    "refreshRuns": "0",
+    "refreshedAt": null
+  }
+}

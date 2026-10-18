@@ -1,5 +1,9 @@
 # Основная БД и сезонный учёт Implementation Plan
 
+**Статус на 18.10.2026:** план утверждён пользователем 18.10.2026; C01–C09 реализованы и прошли поэтапное ревью. Итоговые измерения и ограничения — [F02 acceptance-results](../../coursework/database/acceptance-results.md). Общее независимое ревью ветки выполняется контроллером отдельно; этот статус его не подменяет.
+
+Чекбоксы отмечают фактически выполненные шаги; исходные команды/намерения сохранены. Разрешённое отклонение окружения: native PostgreSQL17.11 вместо недоступного Docker. Docker runtime **BLOCKED**, не PASS.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Получить работающее приложение с постоянной PostgreSQL, сезонами, посевами, CRUD, аудитом и совместимым demo.
@@ -29,7 +33,7 @@
 
 ## 1. Окружение и соглашения для тестов
 
-Команды выполняются из корня репозитория. Новые `npm --prefix backend run …` создаются в указанной задаче; сейчас они ещё не существуют. `npm --prefix backend test -- test/NAME.test.js` после C01 запускает только выбранный файл; без аргументов — все backend-тесты. Runner использует `node:test` с последовательными test files, при отсутствии test PostgreSQL завершает запуск ошибкой, а не молча пропускает проверки.
+Команды выполняются из корня репозитория. Команды `npm --prefix backend run …` реализованы в соответствующих задачах. `npm --prefix backend test -- test/NAME.test.js` после C01 запускает только выбранный файл; без аргументов — все backend-тесты. Runner использует `node:test` с последовательными test files, при отсутствии test PostgreSQL завершает запуск ошибкой, а не молча пропускает проверки.
 
 `compose.db.yml`: сервис `db` с persistent volume и БД `agro_manager`, отдельный `db-test` с непостоянными данными и БД `agro_manager_test`; порты по умолчанию 5432/5433 изменяемы через env. Helper читает только `TEST_DATABASE_URL`, проверяет имя `_test`, очищает только этот экземпляр. Сценарии конкуренции запускают два checked-out client внутри одного теста. Основная БД тестами не очищается.
 
@@ -67,13 +71,13 @@
 
 **Interfaces:** Produces `createApp`, `db.query`, `withTransaction`, `migrate(client, migrationDir) -> Promise<void>` и `db:migrate`; test helper `resetTestDatabase() -> Promise<db>`, `startTestApp({db}) -> Promise<{url,close}>`, `closeTestDatabase()`. Последующие задачи используют их.
 
-- [ ] Написать `databaseInfrastructure.test.js`: commit сохраняет запись; exception откатывает; повтор transaction использует новый полный блок; client released; изменённый checksum выполненной миграции →ошибка; wrong TEST_DATABASE_URL →отказ до очистки; `/health/db` при недоступной БД →503.
+- [x] Написать `databaseInfrastructure.test.js`: commit сохраняет запись; exception откатывает; повтор transaction использует новый полный блок; client released; изменённый checksum выполненной миграции →ошибка; wrong TEST_DATABASE_URL →отказ до очистки; `/health/db` при недоступной БД →503.
 
 Контрольный тест: `test('transaction rolls back on exception')`; assertions: `await assert.rejects(() => db.withTransaction(async client => { await client.query('INSERT INTO tx_probe VALUES (1)'); throw new Error('rollback'); })); assert.equal((await db.query('SELECT count(*)::int AS n FROM tx_probe')).rows[0].n, 0)`. `tx_probe` создаётся только в test DB fixture.
-- [ ] Запустить тест и получить FAIL до подключения; поднять только разрешённое на этапе исполнения окружение: `docker compose -f compose.db.yml up -d --wait db db-test`.
-- [ ] Добавить `pg@8` с lockfile, SQL-runner: реестр `public.schema_migrations(version,checksum,applied_at)`, advisory lock на runner, каждая новая migration в transaction. Node22 env-file `.env.local`, `.env.example` разрешить в git точным исключением; actual `.env.local` не коммитить. Обработчики получают db через app factory; `/health` сохраняет текущий смысл, `/health/db` выполняет `SELECT 1`.
-- [ ] Запустить тест и `db:migrate` дважды; PASS, без повторного исполнения миграций. Проверить штатное закрытие HTTP и pool; зафиксировать image digest PostgreSQL17 в документации окружения.
-- [ ] Commit: `git add compose.db.yml backend/src/app.js backend/src/db backend/src/middleware backend/src/index.js backend/scripts backend/test/helpers backend/test/databaseInfrastructure.test.js backend/package.json backend/package-lock.json .gitignore`, добавить отслеживаемый `backend/.env.example`; `git commit -m "Подготовить PostgreSQL и тестовое окружение backend"`.
+- [x] Запустить тест и получить FAIL до подключения; поднять разрешённое окружение. **Выполнено через согласованный native fallback17.11.** Исходная Docker-команда `docker compose -f compose.db.yml up -d --wait db db-test` остаётся BLOCKED из-за root-owned Docker.raw; диск/права не исправлялись.
+- [x] Добавить `pg@8` с lockfile, SQL-runner: реестр `public.schema_migrations(version,checksum,applied_at)`, advisory lock на runner, каждая новая migration в transaction. Node22 env-file `.env.local`, `.env.example` разрешить в git точным исключением; actual `.env.local` не коммитить. Обработчики получают db через app factory; `/health` сохраняет текущий смысл, `/health/db` выполняет `SELECT 1`.
+- [x] Запустить тест и `db:migrate` дважды; PASS, без повторного исполнения миграций. Проверить штатное закрытие HTTP и pool; зафиксировать image digest PostgreSQL17 в документации окружения.
+- [x] Commit: `git add compose.db.yml backend/src/app.js backend/src/db backend/src/middleware backend/src/index.js backend/scripts backend/test/helpers backend/test/databaseInfrastructure.test.js backend/package.json backend/package-lock.json .gitignore`, добавить отслеживаемый `backend/.env.example`; `git commit -m "Подготовить PostgreSQL и тестовое окружение backend"`.
 
 ## C02: Таблицы и воспроизводимый перенос учебных данных
 
@@ -81,13 +85,13 @@
 
 **Interfaces:** Produces десять `core` таблиц из spec, `seedLegacy(client, manifest) -> { counts, differences }`, `db:seed`. C03 добавляет правила к этой модели. Legacy исходные массивы остаются в `backend/src/data` только как источники seed, исключение — реквизиты и шаблоны.
 
-- [ ] Тесты: две культуры для `(field1,season2026)` →23505; missing FK →23503; `currentCrop` не является column поля; одинаковые даты сериализуются неизменно при TZ UTC/Moscow; после seed 10 полей, 5 сезонов, 50 посевов, 50 операций, 40 сборов. Все legacy IDs сохранены.
+- [x] Тесты: две культуры для `(field1,season2026)` →23505; missing FK →23503; `currentCrop` не является column поля; одинаковые даты сериализуются неизменно при TZ UTC/Moscow; после seed 10 полей, 5 сезонов, 50 посевов, 50 операций, 40 сборов. Все legacy IDs сохранены.
 
 Контрольный тест: `test('legacy seed preserves mass units')`; assertions: `assert.equal(result.counts.harvests,40); assert.equal((await client.query("SELECT gross_t::text FROM core.harvests WHERE id='h1'")).rows[0].gross_t,'583.2000')`. Column массы во всех миграциях/репозиториях — `gross_t`, площади сбора — `harvested_area`.
-- [ ] Запустить оба теста, получить FAIL до схемы/manifest.
-- [ ] DDL: ID `text`, площадь/масса `numeric(16,4)`, плановая урожайность `numeric(12,4)`, даты `date`, время `time(0)`, аудит `timestamptz`, GeoJSON/snapshots `jsonb`; UNIQUE cadastral/registration при non-null, code/name/pair; RESTRICT зависимых FK, CASCADE только назначения техники операции; аудит без FK на удаляемую операцию. Индексы на FK/фильтры посева и даты. UUID новых записей генерирует backend через `crypto.randomUUID()`.
-- [ ] Manifest фиксирует сезоны 2022–2026 с интервалами `01 сентября предыдущего года → 31 декабря года урожая`; каждой записи явные `seasonId/plantingId`. Historical plannedYield=null, 2026 — копия справочного плана. HarvestedArea=площадь поля как реконструкция demo; масса без ×10; исходный yield сверяется с новым с допуском округления. PlannedDate=legacy.date; actualDate=legacy.date только у «В процессе/Выполнено» с исходным `status=Факт`; обе даты реконструированы и описаны. Статус берётся из calendarStatus; overlap техники не исправляется. `db:seed` требует пустые основные таблицы, повторный запуск отказывает без удаления/перезаписи данных.
-- [ ] Получить PASS и отчёт seed, проверить 583.2 т, 120.5 га и вычисляемые 48.398… ц/га для h1. Commit: `git add backend/db backend/src/db/legacySeed.js backend/scripts/seedDatabase.js backend/test/coreModel.test.js backend/test/legacySeed.test.js backend/package.json`; `git commit -m "Создать сезонную модель БД и перенос учебных данных"`.
+- [x] Запустить оба теста, получить FAIL до схемы/manifest.
+- [x] DDL: ID `text`, площадь/масса `numeric(16,4)`, плановая урожайность `numeric(12,4)`, даты `date`, время `time(0)`, аудит `timestamptz`, GeoJSON/snapshots `jsonb`; UNIQUE cadastral/registration при non-null, code/name/pair; RESTRICT зависимых FK, CASCADE только назначения техники операции; аудит без FK на удаляемую операцию. Индексы на FK/фильтры посева и даты. UUID новых записей генерирует backend через `crypto.randomUUID()`.
+- [x] Manifest фиксирует сезоны 2022–2026 с интервалами `01 сентября предыдущего года → 31 декабря года урожая`; каждой записи явные `seasonId/plantingId`. Historical plannedYield=null, 2026 — копия справочного плана. HarvestedArea=площадь поля как реконструкция demo; масса без ×10; исходный yield сверяется с новым с допуском округления. PlannedDate=legacy.date; actualDate=legacy.date только у «В процессе/Выполнено» с исходным `status=Факт`; обе даты реконструированы и описаны. Статус берётся из calendarStatus; overlap техники не исправляется. `db:seed` требует пустые основные таблицы, повторный запуск отказывает без удаления/перезаписи данных.
+- [x] Получить PASS и отчёт seed, проверить 583.2 т, 120.5 га и вычисляемые 48.398… ц/га для h1. Commit: `git add backend/db backend/src/db/legacySeed.js backend/scripts/seedDatabase.js backend/test/coreModel.test.js backend/test/legacySeed.test.js backend/package.json`; `git commit -m "Создать сезонную модель БД и перенос учебных данных"`.
 
 ## C03: Предметные ограничения, регистрация урожая и аудит
 
@@ -95,13 +99,13 @@
 
 **Interfaces:** Produces `core.register_harvest(p_id text,p_planting_id text,p_date date,p_mass_t numeric,p_area_ha numeric,p_quality text)` как procedure без собственного COMMIT; triggers `guard_planting_write`, `guard_harvest_write`, `guard_field_write`, `guard_season_write`, `guard_operation_write`, `audit_operation_change`. Все способы записи, включая XML, проходят эти ограничения.
 
-- [ ] Тесты: сумма harvestedArea≤planting.area≤field.area; положительные площади/неотрицательная масса и запрет NUMERIC NaN; дата входит в season; shrink field/planting/season при истории отклоняется; смена культуры с историей отклоняется; parent поля/сезона посева неизменяемы; actualDate обязательна при «Выполнено»; delete parent with children отказывает. Два concurrent сбора по 60 га для посева 100 га не могут оба сохраниться; сбор параллельно уменьшению площади тоже не нарушает правило.
+- [x] Тесты: сумма harvestedArea≤planting.area≤field.area; положительные площади/неотрицательная масса и запрет NUMERIC NaN; дата входит в season; shrink field/planting/season при истории отклоняется; смена культуры с историей отклоняется; parent поля/сезона посева неизменяемы; actualDate обязательна при «Выполнено»; delete parent with children отказывает. Два concurrent сбора по 60 га для посева 100 га не могут оба сохраниться; сбор параллельно уменьшению площади тоже не нарушает правило.
 
 Контрольный тест: `test('concurrent harvests cannot exceed planted area')`; assertions после двух клиентских транзакций для fixture100га: `assert.equal(results.filter(r=>r.status==='fulfilled').length,1); assert.equal((await client.query('SELECT sum(harvested_area)::text AS a FROM core.harvests WHERE planting_id=$1',[plantingId])).rows[0].a,'60.0000')`. Нельзя ограничиться последовательными вызовами.
-- [ ] Запустить `npm --prefix backend test -- test/coreRules.test.js test/operationAudit.test.js`, получить FAIL на отсутствующих правилах.
-- [ ] Ограничения одной строки — CHECK/FK/UNIQUE; межстрочные — triggers. Блокировать связанные season/field/planting строки в фиксированном порядке и повторно проверять агрегаты после блокировки; app writes выполняются SERIALIZABLE с retry C01. Прямые SQL INSERT/UPDATE/DELETE тоже тестируются, а не только procedure. Audit INSERT/UPDATE/DELETE сохраняет контекст; изменение `operation_equipment` добавляет UPDATE-event с snapshots полного списка техники, чтобы assignment-only update не был невидимым. Parent DELETE snapshot фиксируется до cascade assignments; их cascade не создаёт ложных UPDATE-событий уже удалённой операции. Один пользовательский update может содержать несколько событий SQL; журнал не выдаётся за идентификацию автора.
-- [ ] В тестах использовать mass=0 с positive area, отсутствие урожая отдельно, два сбора 10т/2га и 20т/8га →30 ц/га; audit rollback не оставляет события; удаление операции сохраняет audit. Все сценарии PASS.
-- [ ] Commit: `git add backend/db/migrations/002_core_rules.sql backend/db/migrations/003_operation_audit.sql backend/test/coreRules.test.js backend/test/operationAudit.test.js`; `git commit -m "Добавить правила целостности урожая и аудит операций"`.
+- [x] Запустить `npm --prefix backend test -- test/coreRules.test.js test/operationAudit.test.js`, получить FAIL на отсутствующих правилах.
+- [x] Ограничения одной строки — CHECK/FK/UNIQUE; межстрочные — triggers. Блокировать связанные season/field/planting строки в фиксированном порядке и повторно проверять агрегаты после блокировки; app writes выполняются SERIALIZABLE с retry C01. Прямые SQL INSERT/UPDATE/DELETE тоже тестируются, а не только procedure. Audit INSERT/UPDATE/DELETE сохраняет контекст; изменение `operation_equipment` добавляет UPDATE-event с snapshots полного списка техники, чтобы assignment-only update не был невидимым. Parent DELETE snapshot фиксируется до cascade assignments; их cascade не создаёт ложных UPDATE-событий уже удалённой операции. Один пользовательский update может содержать несколько событий SQL; журнал не выдаётся за идентификацию автора.
+- [x] В тестах использовать mass=0 с positive area, отсутствие урожая отдельно, два сбора 10т/2га и 20т/8га →30 ц/га; audit rollback не оставляет события; удаление операции сохраняет audit. Все сценарии PASS.
+- [x] Commit: `git add backend/db/migrations/002_core_rules.sql backend/db/migrations/003_operation_audit.sql backend/test/coreRules.test.js backend/test/operationAudit.test.js`; `git commit -m "Добавить правила целостности урожая и аудит операций"`.
 
 ## C04: Репозитории и HTTP справочников, полей и посевов
 
@@ -117,13 +121,13 @@
 
 **Interfaces:** Produces service/repository conventions §2 и CRUD routes. `numericDate.js`: `asFiniteNumber(decimalText)`, `asIsoDate(dateText)`. No global NUMERIC parser override.
 
-- [ ] HTTP tests: CRUD сохраняется; read season defaults latest/tie id; explicit missing season404; no seasons →empty seasonal lists; `/fields/catalog` возвращает физические поля; field without planting `currentCrop=null`; UNIQUE/FK failures409, malformed JSON400, предметные rules422; get fields does not leak planting другого сезона.
+- [x] HTTP tests: CRUD сохраняется; read season defaults latest/tie id; explicit missing season404; no seasons →empty seasonal lists; `/fields/catalog` возвращает физические поля; field without planting `currentCrop=null`; UNIQUE/FK failures409, malformed JSON400, предметные rules422; get fields does not leak planting другого сезона.
 
 Контрольный тест: `test('unplanted field has null crop')`; assertion HTTP detail fixture без посева: `assert.equal(response.status,200); assert.equal(body.currentCrop,null); assert.equal(body.planting,null)`.
-- [ ] Запустить оба API-теста, получить FAIL для новых маршрутов.
-- [ ] Реализовать параметризованные repository methods и services; DTO формируются presenters. PUT посева изменяет только area/plannedYield/cropId, fieldId/seasonId неизменяемы. Уменьшение сезона не обходится каскадом правок работ. POST выдаёт201, delete200 `{deleted:true}`; GET detail missing404. Add GET `/operation-types` fixed catalogue through `backend/src/routes/operationTypes.js` and `backend/src/controllers/operationTypesController.js`.
-- [ ] Получить PASS, roundtrip UTF-8 кадастрового номера/name и GeoJSON, конечные numeric DTO; run C01–C03 regression.
-- [ ] Commit перечисленных repository/service/controller/route/presenter файлов и tests: `git commit -m "Перевести поля и сезонные справочники на PostgreSQL"`.
+- [x] Запустить оба API-теста, получить FAIL для новых маршрутов.
+- [x] Реализовать параметризованные repository methods и services; DTO формируются presenters. PUT посева изменяет только area/plannedYield/cropId, fieldId/seasonId неизменяемы. Уменьшение сезона не обходится каскадом правок работ. POST выдаёт201, delete200 `{deleted:true}`; GET detail missing404. Add GET `/operation-types` fixed catalogue through `backend/src/routes/operationTypes.js` and `backend/src/controllers/operationTypesController.js`.
+- [x] Получить PASS, roundtrip UTF-8 кадастрового номера/name и GeoJSON, конечные numeric DTO; run C01–C03 regression.
+- [x] Commit перечисленных repository/service/controller/route/presenter файлов и tests: `git commit -m "Перевести поля и сезонные справочники на PostgreSQL"`.
 
 ## C05: Операции, назначения и CRUD урожая
 
@@ -131,13 +135,13 @@
 
 **Interfaces:** Produces OperationDto/HarvestDto и HTTP §2. `harvestsService.createInTransaction` calls procedure C03; update/delete enforce same triggers. `operationsPresenter` owns projected date/time/status/equipment fields for all later consumers.
 
-- [ ] Тесты: legacy operation POST resolves only exact default planting; mismatch422; reschedule меняет только plan; completed without actualDate422; projection выбирает целиком один набор; scalar equipment при 0/2 assignments=null, при1=id; assignments списком стабильны по id. DELETE сохраняет audit; duplicate equipment IDs отклоняется400.
+- [x] Тесты: legacy operation POST resolves only exact default planting; mismatch422; reschedule меняет только plan; completed without actualDate422; projection выбирает целиком один набор; scalar equipment при 0/2 assignments=null, при1=id; assignments списком стабильны по id. DELETE сохраняет audit; duplicate equipment IDs отклоняется400.
 
 Контрольный тест: `test('completion requires actual date')`; assertions для PATCH без actualDate: `assert.equal(response.status,422); assert.equal(stored.calendarStatus,'Запланировано')`; для повторного PATCH с датой: `assert.equal(completed.calendarStatus,'Выполнено'); assert.equal(completed.date,completed.actualDate); assert.equal(completed.plannedDate,originalPlannedDate)`.
-- [ ] Запустить два теста, получить FAIL до newcontract.
-- [ ] Реализовать CRUD/transacted assignment replacement; без повторного хранения cropId/fieldId/status. Harvest update не меняет plantingId; registration returns reread HarvestDto in same transaction. Незнакомый type400; actualDate=null при reopen допускается только при непротиворечивом статусе; PUT partial omissions сохраняют existing values, explicit null очищает nullable поля.
-- [ ] Получить PASS на API; перезапустить два test-app instances последовательно с одной test DB и прочитать созданную запись; simulated db outage503, никаких array fallback.
-- [ ] Commit только Files задачи: `git commit -m "Перенести операции и учёт урожая в PostgreSQL"`.
+- [x] Запустить два теста, получить FAIL до newcontract.
+- [x] Реализовать CRUD/transacted assignment replacement; без повторного хранения cropId/fieldId/status. Harvest update не меняет plantingId; registration returns reread HarvestDto in same transaction. Незнакомый type400; actualDate=null при reopen допускается только при непротиворечивом статусе; PUT partial omissions сохраняют existing values, explicit null очищает nullable поля.
+- [x] Получить PASS на API; перезапустить два test-app instances последовательно с одной test DB и прочитать созданную запись; simulated db outage503, никаких array fallback.
+- [x] Commit только Files задачи: `git commit -m "Перенести операции и учёт урожая в PostgreSQL"`.
 
 ## C06: Dashboard, отчёты, рекомендации и DOCX
 
@@ -145,13 +149,13 @@
 
 **Interfaces:** `loadSeasonContext(client,seasonId) -> { season,fields,plantings,operations,harvests,crops,equipment }` is one consistent read transaction. `resolveDocumentData({...existing,seasonId?}) -> Promise<DocumentPayload>`; caller `generateDocument` awaits it. Existing token names/headers/template storage preserved.
 
-- [ ] Tests: две культуры field1 в разных seasons дают правильные historical crop и сборы; completed count только «Выполнено»; empty dataset no NaN; recommendations содержат только выбранный сезон. DOCX single/registry содержат DB-updated field name, сортированный полный список техники и одну строку на операцию; existing enterprise markers остаются.
+- [x] Tests: две культуры field1 в разных seasons дают правильные historical crop и сборы; completed count только «Выполнено»; empty dataset no NaN; recommendations содержат только выбранный сезон. DOCX single/registry содержат DB-updated field name, сортированный полный список техники и одну строку на операцию; existing enterprise markers остаются.
 
 Контрольный тест: `test('DOCX registry uses selected season without equipment duplicates')`; assertions после `await resolveDocumentData(input)`: `assert.equal(payload.operations_count,'1'); assert.equal(payload.items.length,1); assert.equal(payload.items[0].item_equipment_name,'Комбайн; Трактор')`, при fixture со стабильным порядком ID.
-- [ ] Запустить 3 затронутых теста, получить FAIL при array consumers/синхронном resolver.
-- [ ] Перевести consumers на DB context; текущие recommendation алгоритмы сохранить с planned overdue и actualDate для начатых работ, today Moscow, историческому сезону не выдавать «работы на завтра». Dashboard totalArea — площадь физических полей, cropDistribution — посевная площадь; остаток «Не засеяно»; activeFields — число полей с посевом. Выполненные/общие ops и новое поле `seasonHarvest` относятся к выбранному сезону. `areaTrend=null` вместо неподтверждённых 5%; `yieldByYear` — история до выбранного сезона включительно, label по году окончания сезона. Legacy `harvestForecast` остаётся последним известным историческим сбором в этой истории и подписывается в интерфейсе «Последний известный сбор»; это не новая прогнозная модель. `seasonHarvest=0` при отсутствии сборов сопровождается «Нет данных по урожаю», а зарегистрированный нулевой сбор — числом0.
-- [ ] Registry filters `seasonId+date range+field`; existing equipment token values — значения полного списка через `; `, без потери единиц и дублирования строк. Await цепочку resolver→template service→controller; тест existing enterprise fixture isolated. Get PASS; `rg` подтверждает отсутствие runtime imports 5 legacy массивов вне seed.
-- [ ] Типы dashboard (`seasonHarvest`, nullable areaTrend) обновляются вместе с frontend DTO в C07/C08. Commit Files задачи: `git commit -m "Подключить сезонные отчёты и DOCX к базе данных"`.
+- [x] Запустить 3 затронутых теста, получить FAIL при array consumers/синхронном resolver.
+- [x] Перевести consumers на DB context; текущие recommendation алгоритмы сохранить с planned overdue и actualDate для начатых работ, today Moscow, историческому сезону не выдавать «работы на завтра». Dashboard totalArea — площадь физических полей, cropDistribution — посевная площадь; остаток «Не засеяно»; activeFields — число полей с посевом. Выполненные/общие ops и новое поле `seasonHarvest` относятся к выбранному сезону. `areaTrend=null` вместо неподтверждённых 5%; `yieldByYear` — история до выбранного сезона включительно, label по году окончания сезона. Legacy `harvestForecast` остаётся последним известным историческим сбором в этой истории и подписывается в интерфейсе «Последний известный сбор»; это не новая прогнозная модель. `seasonHarvest=0` при отсутствии сборов сопровождается «Нет данных по урожаю», а зарегистрированный нулевой сбор — числом0.
+- [x] Registry filters `seasonId+date range+field`; existing equipment token values — значения полного списка через `; `, без потери единиц и дублирования строк. Await цепочку resolver→template service→controller; тест existing enterprise fixture isolated. Get PASS; `rg` подтверждает отсутствие runtime imports 5 legacy массивов вне seed.
+- [x] Типы dashboard (`seasonHarvest`, nullable areaTrend) обновляются вместе с frontend DTO в C07/C08. Commit Files задачи: `git commit -m "Подключить сезонные отчёты и DOCX к базе данных"`.
 
 ## C07: Версионированное demo-хранилище
 
@@ -159,13 +163,13 @@
 
 **Interfaces:** `readDemoSnapshot() -> {data: DemoSnapshot|null,error: DemoStorageError|null,legacyBackup: string|null}`, `mutateDemoSnapshot(fn)`, `exportLegacyBackup() -> Blob`. Snapshot `agro_demo_v2:database`, version2, stores all core editable entities; document-template keys remain v1. `demoRequest` produces DTO §2; `demoData` exports сезонные выборки для DOCX.
 
-- [ ] Tests: valid v1 fields/ops migrate independently of backend; v1 conflicting crop stops migration with untouched original backup; malformed JSON/storage quota errors visible; fields/seasons/harvest CRUD persists; backend h3 is never substituted for demo h3; user DOCX templates/hidden defaults preserved. Null currentCrop and weighted yields agree with contract.
+- [x] Tests: valid v1 fields/ops migrate independently of backend; v1 conflicting crop stops migration with untouched original backup; malformed JSON/storage quota errors visible; fields/seasons/harvest CRUD persists; backend h3 is never substituted for demo h3; user DOCX templates/hidden defaults preserved. Null currentCrop and weighted yields agree with contract.
 
 Контрольный тест: `test('broken legacy JSON is retained for download')`; assertions при исходной строке `'broken{'`: `assert.equal(result.data,null); assert.equal(result.legacyBackup,'broken{'); expect(result.error).not.toBeNull(); expect(localStorage.getItem('agro_demo_v1:document_templates')).toBe(originalTemplates)`.
-- [ ] Запустить `CI=true npm test -- --watchAll=false --runTestsByPath src/shared/demo/storage.test.ts src/shared/demo/seasonalData.test.ts`, получить FAIL.
-- [ ] Разделить большой demo/api только по storage/seed/domain, оставив entrypoint. Compute defaults/seasons explicitly; JSON backup missing/null informs UI, no silent reset. Сначала backup, затем atomic single-key write нового snapshot; old data не удаляется. Equipment IDs строки; Harvest units исправить; новые DTO не меняют useFetch.
-- [ ] Получить PASS и `npm run type-check` с согласованными типами; места newnullable currentCrop временно исправить в существующих потребителях минимальными null guards, список этих файлов включить в коммит (полная refetch интеграция C08).
-- [ ] Дополнить `src/shared/api/operations.ts` alias `CalendarOperation=Operation` в этой задаче, чтобы demo и потребители не работали с двумя несовместимыми DTO до C08. Общие типы новых запросов вводятся совместимо с legacy CreateOperationInput. Commit Files задачи и затронутые null consumers: `git commit -m "Добавить сезонную модель и безопасный перенос demo-данных"`.
+- [x] Запустить `CI=true npm test -- --watchAll=false --runTestsByPath src/shared/demo/storage.test.ts src/shared/demo/seasonalData.test.ts`, получить FAIL.
+- [x] Разделить большой demo/api только по storage/seed/domain, оставив entrypoint. Compute defaults/seasons explicitly; JSON backup missing/null informs UI, no silent reset. Сначала backup, затем atomic single-key write нового snapshot; old data не удаляется. Equipment IDs строки; Harvest units исправить; новые DTO не меняют useFetch.
+- [x] Получить PASS и `npm run type-check` с согласованными типами; места newnullable currentCrop временно исправить в существующих потребителях минимальными null guards, список этих файлов включить в коммит (полная refetch интеграция C08).
+- [x] Дополнить `src/shared/api/operations.ts` alias `CalendarOperation=Operation` в этой задаче, чтобы demo и потребители не работали с двумя несовместимыми DTO до C08. Общие типы новых запросов вводятся совместимо с legacy CreateOperationInput. Commit Files задачи и затронутые null consumers: `git commit -m "Добавить сезонную модель и безопасный перенос demo-данных"`.
 
 ## C08: Общий сезон и обновление всех экранов
 
@@ -173,13 +177,13 @@
 
 **Interfaces:** Produces store/hook/API functions §2; removes single shared `fieldsCache` instead of adding another cache. `ApiError` содержит status/code/message/details; export `requestJson<T>(path, options):Promise<T>` и `requestBlob(path, options):Promise<Blob>` в client.ts, apiClient сохраняет текущие get/post/put/patch/delete. Они доступны X03 и documents, JSON endpoints preserve success shape. Blob download helper освобождает созданный object URL после скачивания.
 
-- [ ] Тесты: season cache absent/mutations invalidate revision; latest default and remembered valid season; missing remembered ID resets safely; late season-A response ignored after B; map selectedDetail reset/reload on season with existing request counter; no planting neutral map and disabled new work. Planned/actual nullable times display without mixed sets.
+- [x] Тесты: season cache absent/mutations invalidate revision; latest default and remembered valid season; missing remembered ID resets safely; late season-A response ignored after B; map selectedDetail reset/reload on season with existing request counter; no planting neutral map and disabled new work. Planned/actual nullable times display without mixed sets.
 
 Контрольный тест: `test('late season response cannot replace current data')`; resolve B then A for hook/store fixture, assert `expect(result.current.data?.seasonId).toBe('seasonB'); expect(result.current.loading).toBe(false)`.
-- [ ] Запустить указанные frontend-тесты и existing mapStore tests, получить FAIL на current hooks/cache.
-- [ ] Реализовать store/hook/API и интегрировать `src/pages/{Map,Dashboard,Fields,FieldDetail,Calendar,Operations,Reports,Documents}/index.tsx`, `src/components/{RiskRecommendationsCenter,InteractiveMap,MapSidebar,FieldHeader,FieldMetrics,FieldSeasonSummary,FieldSeasonPlan,CalendarSidebar,NewTaskModal}.tsx`, `src/widgets/dashboard/{FieldsMiniMap,CropPieChart,WeatherWidget}.tsx`, `src/widgets/navbar/index.tsx`, `src/widgets/TaskToast.tsx`. Виджеты менять только для season/null/status contract, без отдельного рефакторинга. Weather остаётся текущим; FieldSeasonPlan больше не фильтрует по текущему календарному году.
-- [ ] FieldSeasonSummary uses summed mass/area, nullable yield; все frontend isDone/count filters проверяют calendarStatus, не legacy «Факт». Registry resets selected op if it vanished on season; API errors readable, form data retained. При demo migration conflict/error SeasonSelector показывает ошибку и кнопку скачивания legacy JSON-backup из C07, без автоматического сброса. Type-check, frontend tests и `npm run build:pages` PASS, изменения useFetch отсутствуют.
-- [ ] Commit перечисленных файлов и tests: `git commit -m "Добавить выбор сезона и согласованные запросы экранов"`.
+- [x] Запустить указанные frontend-тесты и existing mapStore tests, получить FAIL на current hooks/cache.
+- [x] Реализовать store/hook/API и интегрировать `src/pages/{Map,Dashboard,Fields,FieldDetail,Calendar,Operations,Reports,Documents}/index.tsx`, `src/components/{RiskRecommendationsCenter,InteractiveMap,MapSidebar,FieldHeader,FieldMetrics,FieldSeasonSummary,FieldSeasonPlan,CalendarSidebar,NewTaskModal}.tsx`, `src/widgets/dashboard/{FieldsMiniMap,CropPieChart,WeatherWidget}.tsx`, `src/widgets/navbar/index.tsx`, `src/widgets/TaskToast.tsx`. Виджеты менять только для season/null/status contract, без отдельного рефакторинга. Weather остаётся текущим; FieldSeasonPlan больше не фильтрует по текущему календарному году.
+- [x] FieldSeasonSummary uses summed mass/area, nullable yield; все frontend isDone/count filters проверяют calendarStatus, не legacy «Факт». Registry resets selected op if it vanished on season; API errors readable, form data retained. При demo migration conflict/error SeasonSelector показывает ошибку и кнопку скачивания legacy JSON-backup из C07, без автоматического сброса. Type-check, frontend tests и `npm run build:pages` PASS, изменения useFetch отсутствуют.
+- [x] Commit перечисленных файлов и tests: `git commit -m "Добавить выбор сезона и согласованные запросы экранов"`.
 
 ## C09: CRUD-формы и рабочая приёмка основной части
 
@@ -187,14 +191,16 @@
 
 **Interfaces:** `/reference-data` gives CRUD seasons/crops/equipment; Fields page creates physical field with valid Polygon, edit/delete; FieldDetail creates/edits/deletes planting and harvests. Actions invoke API C08, update dataRevision only after success. `data-testid` for season-select, planting-form, harvest-form, complete-operation, error-message. Existing agronomist editing/guest read-only UI retained.
 
-- [ ] Form tests: field→planting→operation→completion→harvest roundtrip; second crop same field/season409 displayed; invalid dates/area422 leaves input; completion supplies actualDate; multi-equipment list visible; reject referenced deletion; field creates valid closed GeoJSON rather than null geometry; display1st historical crop when season switched.
+- [x] Form tests: field→planting→operation→completion→harvest roundtrip; second crop same field/season409 displayed; invalid dates/area422 leaves input; completion supplies actualDate; multi-equipment list visible; reject referenced deletion; field creates valid closed GeoJSON rather than null geometry; display1st historical crop when season switched.
 
 Контрольный тест: `test('failed completion preserves entered actual date')`; mock422 then submit, assertions `expect(screen.getByTestId('error-message')).toHaveTextContent('Дата вне сезона'); expect(actualDateInput).toHaveValue('2027-01-01')`.
-- [ ] Запустить `ProductionForms.test.tsx`, получить FAIL до forms.
-- [ ] Реализовать небольшие forms, role guards, operation update/delete и completion server-returned DTO вместо optimistic status-only mutation; map geometry editing as GeoJSON input with bounds/ring validation, без нового рисования участков. Add guest-safe navigation/reference fields. First no-season state offers season creation. DOCX equipment list uses presentation C06.
-- [ ] Playwright config: `AGRO_E2E_MODE=postgresql` starts test backend on3310 через `startPostgresqlE2e.js` (TEST_DATABASE_URL, reset/seed только `_test`) и CRA на3311 с `REACT_APP_API_URL=http://localhost:3310`; `AGRO_E2E_MODE=demo` serves `build` на3312 через Node static server `serveDemoE2e.js` с prefix `/agro-manager/`. Core fixture saves/restarts only test backend and confirms persisted record. Запуски последовательны, sessions/storage независимы. Получить PASS backend suite, type-check, frontend tests, normal/demo builds и оба E2E. При blocked runtime не объявлять core complete.
-- [ ] Обновить AGENTS/DOCUMENTATION текущей реализованной архитектурой/командами и limitations; Commit Files задачи: `git commit -m "Добавить формы сезонного учёта и проверить перенос на PostgreSQL"`.
+- [x] Запустить `ProductionForms.test.tsx`, получить FAIL до forms.
+- [x] Реализовать небольшие forms, role guards, operation update/delete и completion server-returned DTO вместо optimistic status-only mutation; map geometry editing as GeoJSON input with bounds/ring validation, без нового рисования участков. Add guest-safe navigation/reference fields. First no-season state offers season creation. DOCX equipment list uses presentation C06.
+- [x] Playwright config: `AGRO_E2E_MODE=postgresql` starts test backend on3310 через `startPostgresqlE2e.js` (TEST_DATABASE_URL, reset/seed только `_test`) и CRA на3311 с `REACT_APP_API_URL=http://localhost:3310`; `AGRO_E2E_MODE=demo` serves `build` на3312 через Node static server `serveDemoE2e.js` с prefix `/agro-manager/`. Core fixture saves/restarts only test backend and confirms persisted record. Запуски последовательны, sessions/storage независимы. Получить PASS backend suite, type-check, frontend tests, normal/demo builds и оба E2E. При blocked runtime не объявлять core complete.
+- [x] Обновить AGENTS/DOCUMENTATION текущей реализованной архитектурой/командами и limitations; Commit Files задачи: `git commit -m "Добавить формы сезонного учёта и проверить перенос на PostgreSQL"`.
 
 ## Выход этапа
 
-После C09 основная часть работает с PostgreSQL и проходит отдельные серверные и demo-проверки. Можно выполнять XML и OLAP-планы через определённые здесь транзакции, сервисы и DTO. На этапе подготовки этого файла никакие миграции, тесты будущего кода или изменения приложения ещё не выполнены.
+После C09 основная часть работает с PostgreSQL и проходит отдельные серверные и demo-проверки. Можно выполнять XML и OLAP-планы через определённые здесь транзакции, сервисы и DTO. Исторический план подготовки исполнен; результаты C01–C09 повторно проверены в F02. Main004 применена в F02 без изменения core/audit; main refresh не выполнялся.
+
+Отложенный minor C03: отдельный тест отказа миграции на уже существующих недопустимых строках не добавлен; действующие guards/rollback/concurrency проверены. Это пробел специальной регрессии, не обнаруженная ошибка целостности.

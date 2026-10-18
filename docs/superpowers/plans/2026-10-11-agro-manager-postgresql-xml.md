@@ -1,5 +1,9 @@
 # XML-обмен agro-manager Implementation Plan
 
+**Статус на 18.10.2026:** план утверждён пользователем 18.10.2026; X01–X03 реализованы и прошли поэтапное ревью. Итоговые измерения и ограничения — [F02 acceptance-results](../../coursework/database/acceptance-results.md). Общее независимое ревью ветки выполняется контроллером отдельно; этот статус его не подменяет.
+
+Чекбоксы отмечают фактически выполненные шаги; исходные команды/намерения сохранены. Разрешённое отклонение окружения: native PostgreSQL17.11 вместо недоступного Docker. Docker runtime **BLOCKED**, не PASS.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Добавить экспорт предметных данных и атомарный идемпотентный XML-импорт через интерфейс agro-manager.
@@ -47,13 +51,13 @@ Create `backend/src/services/xml/xmlFormat.js`, `backend/src/services/xml/xmlVal
 
 **Interfaces:** Produces `ExchangeDataset`, parse/serialize/validate и ImportIssue. X02 не реализует альтернативный parser или schema.
 
-- [ ] Написать `xmlFormat.test.js`: `parse(serialize(dataset))` deepEqual dataset с `name='Пшеница & "озимая"'`, null quality, multiple equipment, межгодовым season. Malformed closing tag, DOCTYPE, неизвестная версия/единицы, duplicate ID и неполный TIME →ошибка, без запросов к БД/сети.
+- [x] Написать `xmlFormat.test.js`: `parse(serialize(dataset))` deepEqual dataset с `name='Пшеница & "озимая"'`, null quality, multiple equipment, межгодовым season. Malformed closing tag, DOCTYPE, неизвестная версия/единицы, duplicate ID и неполный TIME →ошибка, без запросов к БД/сети.
 
 Контрольный тест: `test('XML roundtrip preserves Cyrillic and reserved characters')`; assertion `assert.deepEqual(parseExchangeXml(serializeExchangeXml(dataset)),dataset)` для fixture с указанными значениями.
-- [ ] Запустить `npm --prefix backend test -- test/xmlFormat.test.js`, получить FAIL до parser.
-- [ ] Добавить прямые backend-зависимости, parser по XML-event stack и явной whitelist schema; serializer с корректным escaping. Лимиты проверяются до и во время parsing; DOCTYPE event отклоняется; ошибки формата400, semantic XML dataset422. Все цифры и даты нормализуются одним validator.
-- [ ] Получить PASS на roundtrip и отказах; отсутствие DTD fetch подтвердить тестовым локальным HTTP listener, который не получает ни одного запроса.
-- [ ] Commit Files задачи: `git commit -m "Определить XML-формат и проверку обмена данными"`.
+- [x] Запустить `npm --prefix backend test -- test/xmlFormat.test.js`, получить FAIL до parser.
+- [x] Добавить прямые backend-зависимости, parser по XML-event stack и явной whitelist schema; serializer с корректным escaping. Лимиты проверяются до и во время parsing; DOCTYPE event отклоняется; ошибки формата400, semantic XML dataset422. Все цифры и даты нормализуются одним validator.
+- [x] Получить PASS на roundtrip и отказах; отсутствие DTD fetch подтвердить тестовым локальным HTTP listener, который не получает ни одного запроса.
+- [x] Commit Files задачи: `git commit -m "Определить XML-формат и проверку обмена данными"`.
 
 ## X02: Snapshot-экспорт и транзакционный импорт
 
@@ -61,13 +65,13 @@ Create `backend/src/services/xml/xmlFormat.js`, `backend/src/services/xml/xmlVal
 
 **Interfaces:** Produces GET `/data-exchange/export` →`application/xml; charset=utf-8`, attachment `agro-manager-v1.xml`; POST `/data-exchange/import` принимает `application/xml`, возвращает JSON counts. Route uses `express.raw` с15MiB и `TextDecoder('utf-8',{fatal:true})`, а не silent replacement invalid bytes. Error body общий C01; details `ImportIssue[]`. Missing/неподдерживаемый Content-Type →415; body>15MiB →413.
 
-- [ ] Test `xmlDatabase.test.js`: export from source/import into empty test DB yields equal stored-record counts/references and weighted totals; второй import yields added=0. Отличающиеся значения same ID409, duplicate business-key409, missing FK422; файл с первой valid записью и последней bad не оставляет первую запись или её audit. Обязательные ошибки перечислены с collection/index/id.
+- [x] Test `xmlDatabase.test.js`: export from source/import into empty test DB yields equal stored-record counts/references and weighted totals; второй import yields added=0. Отличающиеся значения same ID409, duplicate business-key409, missing FK422; файл с первой valid записью и последней bad не оставляет первую запись или её audit. Обязательные ошибки перечислены с collection/index/id.
 
 Контрольный тест: `test('failed import leaves database unchanged')`; assertion `assert.deepEqual(await exportDataset(db),beforeXml)` после отклонённого import; `assert.equal(auditCountAfter,auditCountBefore)`.
-- [ ] Запустить тест и получить FAIL до services/routes.
-- [ ] Реализовать normalized stored-record equality (порядок JSON keys не важен, decimal/time/null каноничны); те же ID+values →skip, иные values/business-key →409. Порядок новых записей: field/crop/season/type/equipment →planting →operation/harvest →assignment. Import uses `createInTransaction/getStoredInTransaction` C04/C05, регистрация урожая через procedure; audit создаётся триггерами БД, не загружается из файла. Existing seed type rows сравниваются/skip.
-- [ ] Test atomicity и concurrent import/harvest area; попытка обновить existing запись через XML не проходит. Экспорт при одновременном изменении источника остаётся согласованным. Все проверки PASS; при ошибке writes/audit roll back. Retry повторяет весь блок без повторных HTTP-ответов.
-- [ ] Commit Files задачи: `git commit -m "Добавить атомарный XML-импорт и экспорт базы данных"`.
+- [x] Запустить тест и получить FAIL до services/routes.
+- [x] Реализовать normalized stored-record equality (порядок JSON keys не важен, decimal/time/null каноничны); те же ID+values →skip, иные values/business-key →409. Порядок новых записей: field/crop/season/type/equipment →planting →operation/harvest →assignment. Import uses `createInTransaction/getStoredInTransaction` C04/C05, регистрация урожая через procedure; audit создаётся триггерами БД, не загружается из файла. Existing seed type rows сравниваются/skip.
+- [x] Test atomicity и concurrent import/harvest area; попытка обновить existing запись через XML не проходит. Экспорт при одновременном изменении источника остаётся согласованным. Все проверки PASS; при ошибке writes/audit roll back. Retry повторяет весь блок без повторных HTTP-ответов.
+- [x] Commit Files задачи: `git commit -m "Добавить атомарный XML-импорт и экспорт базы данных"`.
 
 ## X03: Клиент обмена и приёмка
 
@@ -75,13 +79,13 @@ Create `backend/src/services/xml/xmlFormat.js`, `backend/src/services/xml/xmlVal
 
 **Interfaces:** `exportDataXml() -> Promise<Blob>` uses requestBlob C08; `importDataXml(file: File) -> Promise<ImportCounts>` sends File as raw body с XML Content-Type (не перекодирует `.text()` до проверки UTF-8 сервером), reads structured error. `/data-exchange`, agronomist import, guest read-only/export. Successful import invalidates dataRevision and reloads seasons with validation of current selected ID.
 
-- [ ] Form test: valid upload shows per-collection added/skipped; failure shows record and reason, preserves selected file; no invalidation on failure; success refreshes current season. Export produces downloaded Blob and filename. Demo blocks server-only exchange visibly, без сетевых запросов; локальный backup demo остаётся доступным в core-интерфейсе.
+- [x] Form test: valid upload shows per-collection added/skipped; failure shows record and reason, preserves selected file; no invalidation on failure; success refreshes current season. Export produces downloaded Blob and filename. Demo blocks server-only exchange visibly, без сетевых запросов; локальный backup demo остаётся доступным в core-интерфейсе.
 
 Контрольный тест: `test('import failure keeps selected file and current data')`; assertions `expect(fileInput.files?.[0]).toBe(file); expect(invalidateData).not.toHaveBeenCalled(); expect(errorElement).toHaveTextContent('harvests')` после mock422.
-- [ ] Запустить `CI=true npm test -- --watchAll=false --runTestsByPath src/components/XmlImportPanel.test.tsx`, получить FAIL до page.
-- [ ] Реализовать page/panel/API через общие JSON/Blob helpers без копирования documents request layer. В demo объяснить доступность XML при подключённом сервере; не выдавать JSON-backup за выполненный XML-раздел.
-- [ ] Run backend XML tests, frontend test, type-check, normal/demo builds и отдельный browser E2E export→import в пустую test DB. Приёмка добавляется в results F02; проверяется сохранение DOCX-генерации.
-- [ ] Commit Files задачи: `git commit -m "Добавить интерфейс XML-обмена agro-manager"`.
+- [x] Запустить `CI=true npm test -- --watchAll=false --runTestsByPath src/components/XmlImportPanel.test.tsx`, получить FAIL до page.
+- [x] Реализовать page/panel/API через общие JSON/Blob helpers без копирования documents request layer. В demo объяснить доступность XML при подключённом сервере; не выдавать JSON-backup за выполненный XML-раздел.
+- [x] Run backend XML tests, frontend test, type-check, normal/demo builds и отдельный browser E2E export→import в пустую test DB. Приёмка добавляется в results F02; проверяется сохранение DOCX-генерации.
+- [x] Commit Files задачи: `git commit -m "Добавить интерфейс XML-обмена agro-manager"`.
 
 ## Выход этапа
 

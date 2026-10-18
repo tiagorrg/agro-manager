@@ -5,6 +5,9 @@ import { deleteHarvest } from "../shared/api/harvests";
 import HarvestForm from "./HarvestForm";
 import EntityDeleteDialog from "./EntityDeleteDialog";
 import { FormModal } from "./ProductionForm";
+const formatQuantity = (value: number) =>
+  value.toLocaleString("ru-RU", { maximumFractionDigits: 4 });
+
 export default function HarvestList({ harvests }: { harvests: Harvest[] }) {
   const { user } = useAuth();
   const [edit, setEdit] = useState<Harvest | null>(null);
@@ -23,7 +26,7 @@ export default function HarvestList({ harvests }: { harvests: Harvest[] }) {
             className="py-3 text-sm grid gap-2"
           >
             <p>
-              {h.date} · {h.grossHarvest} т · {h.harvestedArea} га · {h.yield}{" "}
+              {h.date} · {formatQuantity(h.grossHarvest)} т · {formatQuantity(h.harvestedArea)} га · {formatQuantity(h.yield)}{" "}
               ц/га{h.grainQuality ? ` · ${h.grainQuality}` : ""}
             </p>
             {user?.role === "agronomist" && (
