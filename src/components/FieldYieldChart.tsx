@@ -35,7 +35,7 @@ export default function FieldYieldChart({ harvests }: Props) {
         ))}
       </div>
 
-      {/* Правая часть: значения + зона столбцов + года */}
+      {/* Правая часть: значения + зона столбцов + даты сборов */}
       <div className="flex-1 flex flex-col gap-1.5">
         {/* Значения над столбцами */}
         <div className="flex gap-2">
@@ -89,12 +89,12 @@ export default function FieldYieldChart({ harvests }: Props) {
           })}
         </div>
 
-        {/* X-ось — года */}
+        {/* X-ось — даты сборов выбранного сезона */}
         <div className="flex gap-2 border-t border-gray-200 pt-1">
           {sorted.map((h) => (
             <div key={h.id} className="flex-1 text-center">
               <span className="text-[10px] text-gray-400 font-mono">
-                {h.date.slice(0, 4)}
+                {h.date.split("-").reverse().join(".")}
               </span>
             </div>
           ))}

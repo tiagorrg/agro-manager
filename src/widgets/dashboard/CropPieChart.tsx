@@ -26,7 +26,7 @@ function DonutChart({ data, total, onHover }: DonutChartProps) {
 
       <g style={{ transform: `rotate(-90deg)`, transformOrigin: `${CX}px ${CY}px` }}>
         {data.map((entry) => {
-          const pct = entry.area / total;
+          const pct = total > 0 ? entry.area / total : 0;
           const segLen = Math.max(pct * CIRCUMFERENCE - GAP, 0);
           const dashArray = `${segLen} ${CIRCUMFERENCE}`;
           const dashOffset = -(cumulative * CIRCUMFERENCE);
@@ -61,6 +61,7 @@ interface CropPieChartProps {
 
 export default function CropPieChart({ data }: CropPieChartProps) {
   const [hovered, setHovered] = useState<CropDistribution | null>(null);
+  const currentHovered = data.find(entry => entry === hovered) ?? null;
   if (!data?.length) return null;
 
   const total = data.reduce((s, d) => s + d.area, 0);
@@ -74,13 +75,13 @@ export default function CropPieChart({ data }: CropPieChartProps) {
         <DonutChart data={data} total={total} onHover={setHovered} />
         {/* Центральная подпись */}
         <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none select-none">
-          {hovered ? (
+          {currentHovered ? (
             <>
               <span className="text-base font-bold text-gray-800 leading-none">
-                {hovered.percentage}%
+                {currentHovered.percentage}%
               </span>
               <span className="text-[10px] text-gray-400 mt-0.5 text-center max-w-[60px] leading-tight">
-                {hovered.crop}
+                {currentHovered.crop}
               </span>
             </>
           ) : (

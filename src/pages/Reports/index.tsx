@@ -1,15 +1,14 @@
-import { useState, useEffect } from "react";
+import { useSelectedSeasonData } from "../../shared/lib/useSeasonData";
+import { useState } from "react";
 import type { FormEvent } from "react";
 import {
   fetchReports,
-  type ReportsData,
   type FieldStat,
   type ReportFilters,
   type ReportScope,
 } from "../../shared/api/reports";
 import { fetchFields } from "../../shared/api/fields";
 import { Select } from "../../shared/ui-kit/select";
-import type { Field } from "../../entities/field/types";
 
 const TYPE_LABELS: Record<string, string> = {
   Посев: "Посев",
@@ -141,53 +140,13 @@ function isIOSDevice(): boolean {
 }
 
 export default function ReportsPage() {
-  const [fields, setFields] = useState<Field[]>([]);
-  const [data, setData] = useState<ReportsData | null>(null);
   const [draftFilters, setDraftFilters] = useState<ReportFilters>(() => buildDefaultFilters());
   const [appliedFilters, setAppliedFilters] = useState<ReportFilters>(() => buildDefaultFilters());
-  const [loading, setLoading] = useState(true);
-  const [fieldsLoading, setFieldsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [printHint, setPrintHint] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetchFields()
-      .then((items) => {
-        if (!cancelled) {
-          setFields(items);
-          setFieldsLoading(false);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setFieldsLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    setError(null);
-    fetchReports(appliedFilters)
-      .then((report) => {
-        if (!cancelled) {
-          setData(report);
-          setLoading(false);
-        }
-      })
-      .catch((err: Error) => {
-        if (!cancelled) {
-          setError(err.message);
-          setLoading(false);
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [appliedFilters]);
+  const fieldsRequest = useSelectedSeasonData(fetchFields);
+  const fields = fieldsRequest.data ?? [];
+  const fieldsLoading = fieldsRequest.loading;
+  const {data, loading, error} = useSelectedSeasonData(seasonId => fetchReports({...appliedFilters, seasonId}), JSON.stringify(appliedFilters));
 
   const handleScopeChange = (scope: ReportScope) => {
     setDraftFilters((prev) => ({
@@ -335,7 +294,7 @@ export default function ReportsPage() {
 
       {error && (
         <div className="flex items-center justify-center h-48 text-red-400 text-sm">
-          Ошибка загрузки данных
+          Ошибка загрузки данных: {error}
         </div>
       )}
 
@@ -351,7 +310,7 @@ export default function ReportsPage() {
             <div className="text-left sm:text-right text-xs text-gray-400">
               <p>Сформировано: {generatedAt}</p>
               {data.selectedField && (
-                <p>{data.selectedField.crop} · {data.selectedField.area} га</p>
+                <p>{data.selectedField.crop ?? "Не засеяно"} · {data.selectedField.area} га</p>
               )}
             </div>
           </div>

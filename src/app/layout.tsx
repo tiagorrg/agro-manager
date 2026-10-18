@@ -1,3 +1,4 @@
+import SeasonSelector from "../components/SeasonSelector";
 import type { ReactNode } from "react";
 import Navbar from "../widgets/navbar";
 import TaskToast from "../widgets/TaskToast";
@@ -12,6 +13,7 @@ export default function Layout({ children, variant = "default" }: LayoutProps) {
     <div className={`bg-default flex flex-col ${variant === "fullBleed" ? "h-screen overflow-hidden" : "min-h-screen"}`}>
       <div className="print:hidden">
         <Navbar />
+        <SeasonSelector />
       </div>
       <TaskToast />
       {variant === "fullBleed" ? (

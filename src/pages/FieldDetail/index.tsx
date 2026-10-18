@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useSelectedSeasonData } from "../../shared/lib/useSeasonData";
+import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { fetchFieldDetail } from "../../shared/api/fields";
 import { useAuth } from "../../features/auth";
@@ -10,29 +11,13 @@ import FieldYieldChart from "../../components/FieldYieldChart";
 import FieldOperationsTimeline from "../../components/FieldOperationsTimeline";
 import FieldSeasonSummary from "../../components/FieldSeasonSummary";
 import FieldSeasonPlan from "../../components/FieldSeasonPlan";
-import type { FieldDetail } from "../../entities/field/types";
-import type { Field } from "../../entities/field/types";
 
 export default function FieldDetailPage() {
   const { user } = useAuth();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const [field, setField] = useState<FieldDetail | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const {data: field, loading, error, reload} = useSelectedSeasonData(seasonId => fetchFieldDetail(id!, seasonId), id);
   const [editOpen, setEditOpen] = useState(false);
-
-  useEffect(() => {
-    if (!id) return;
-    let cancelled = false;
-    setLoading(true);
-    setError(null);
-    setField(null);
-    fetchFieldDetail(id)
-      .then((data) => { if (!cancelled) { setField(data); setLoading(false); } })
-      .catch((err: Error) => { if (!cancelled) { setError(err.message); setLoading(false); } });
-    return () => { cancelled = true; };
-  }, [id]);
 
   return (
     <div className="max-w-3xl mx-auto py-8 px-4">
@@ -56,15 +41,15 @@ export default function FieldDetailPage() {
       )}
 
       {error && (
-        <div className="text-red-400 text-sm">Не удалось загрузить данные поля</div>
+        <div className="text-red-400 text-sm">Не удалось загрузить данные поля: {error}</div>
       )}
 
       {field && editOpen && (
         <FieldEditModal
           field={field}
           onClose={() => setEditOpen(false)}
-          onSave={(updated: Field) => {
-            setField((prev) => prev ? { ...prev, ...updated } : prev);
+          onSave={() => {
+            reload();
             setEditOpen(false);
           }}
         />
@@ -79,7 +64,7 @@ export default function FieldDetailPage() {
           {/* Аналитика */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-              <h2 className="text-sm font-semibold text-gray-700 mb-4">Урожайность по годам</h2>
+              <h2 className="text-sm font-semibold text-gray-700 mb-4">Урожайность сборов выбранного сезона</h2>
               <FieldYieldChart harvests={field.harvests} />
             </div>
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">

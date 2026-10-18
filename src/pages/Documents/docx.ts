@@ -28,9 +28,8 @@ export function downloadGeneratedDocument(blob: Blob, fileName: string) {
   anchor.href = url;
   anchor.download = fileName;
   document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  window.URL.revokeObjectURL(url);
+  try { anchor.click(); }
+  finally { anchor.remove(); window.URL.revokeObjectURL(url); }
 }
 
 export function buildGeneratedFileName(

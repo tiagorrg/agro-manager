@@ -3,18 +3,23 @@ import type { CalendarOperation } from "../shared/api/operations";
 
 interface Props {
   op: CalendarOperation;
-  onClose: () => void;
-  onConfirm: (id: string, date: string, timeStart?: string, timeEnd?: string) => void;
+  onClose: () => void | Promise<void>;
+  onConfirm: (id: string, date: string, timeStart?: string, timeEnd?: string) => void | Promise<void>;
 }
 
 export default function RescheduleModal({ op, onClose, onConfirm }: Props) {
-  const [date, setDate] = useState(op.date);
-  const [timeStart, setTimeStart] = useState(op.timeStart ?? "");
-  const [timeEnd, setTimeEnd] = useState(op.timeEnd ?? "");
+  const [date, setDate] = useState(op.plannedDate);
+  const [timeStart, setTimeStart] = useState(op.plannedTimeStart ?? "");
+  const [timeEnd, setTimeEnd] = useState(op.plannedTimeEnd ?? "");
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    onConfirm(op.id, date, timeStart || undefined, timeEnd || undefined);
+    setSaving(true); setError(null);
+    try { await onConfirm(op.id, date, timeStart || undefined, timeEnd || undefined); onClose(); }
+    catch (error) { setError(error instanceof Error ? error.message : String(error)); }
+    finally { setSaving(false); }
   };
 
   return (
@@ -71,6 +76,7 @@ export default function RescheduleModal({ op, onClose, onConfirm }: Props) {
             </div>
           </div>
 
+          {error && <p role="alert" className="text-red-600">{error}</p>}
           <div className="flex gap-2 justify-end pt-1">
             <button
               type="button"
@@ -81,6 +87,7 @@ export default function RescheduleModal({ op, onClose, onConfirm }: Props) {
             </button>
             <button
               type="submit"
+              disabled={saving}
               className="px-4 py-2 text-sm font-medium text-white bg-green-primary rounded-lg hover:bg-green-700 transition-colors"
             >
               Перенести

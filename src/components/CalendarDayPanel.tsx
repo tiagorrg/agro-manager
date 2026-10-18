@@ -34,7 +34,7 @@ interface OperationCardProps {
   op: CalendarOperation;
   canEdit: boolean;
   onStatusChange: (id: string, status: CalendarStatus) => void;
-  onReschedule: (id: string, date: string, timeStart?: string, timeEnd?: string) => void;
+  onReschedule: (id: string, date: string, timeStart?: string, timeEnd?: string) => void | Promise<void>;
 }
 
 function OperationCard({ op, canEdit, onStatusChange, onReschedule }: OperationCardProps) {
@@ -48,10 +48,7 @@ function OperationCard({ op, canEdit, onStatusChange, onReschedule }: OperationC
       <RescheduleModal
         op={op}
         onClose={() => setRescheduleOpen(false)}
-        onConfirm={(id, date, timeStart, timeEnd) => {
-          onReschedule(id, date, timeStart, timeEnd);
-          setRescheduleOpen(false);
-        }}
+        onConfirm={onReschedule}
       />
     )}
     <div className={`rounded-xl border ${typeStyle.border} ${typeStyle.bg} p-3 flex flex-col gap-2`}>
@@ -110,7 +107,7 @@ interface Props {
   operations: CalendarOperation[];
   canEdit: boolean;
   onStatusChange: (id: string, status: CalendarStatus) => void;
-  onReschedule: (id: string, date: string, timeStart?: string, timeEnd?: string) => void;
+  onReschedule: (id: string, date: string, timeStart?: string, timeEnd?: string) => void | Promise<void>;
   onClose: () => void;
 }
 

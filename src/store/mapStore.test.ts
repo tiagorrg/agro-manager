@@ -1,3 +1,4 @@
+import {useSeasonStore} from "./seasonStore";
 import { useMapStore } from "./mapStore";
 import { fetchFieldDetail } from "../shared/api/fields";
 import type { Field } from "../entities/field/types";
@@ -24,6 +25,7 @@ const mockDetail = { ...mockField, operations: [], harvests: [] };
 beforeEach(() => {
   useMapStore.setState({ selectedFieldId: null, selectedDetail: null });
   mockFetch.mockReset();
+  useSeasonStore.setState({selectedSeasonId:"season-1",dataRevision:0});
 });
 
 describe("mapStore.clearSelection", () => {
@@ -71,4 +73,35 @@ describe("mapStore.selectField", () => {
     // Должен применится только ответ второго запроса
     expect(useMapStore.getState().selectedDetail?.id).toBe("field-2");
   });
+});
+
+describe('season selection and revision', () => {
+  it('clears and reloads selected detail immediately and ignores late season A', async () => {
+    const {useSeasonStore} = await import('./seasonStore');
+    useMapStore.getState().clearSelection();
+    useSeasonStore.setState({selectedSeasonId:'A',dataRevision:0});
+    let resolveA!: (value: typeof mockDetail) => void;
+    mockFetch.mockReturnValueOnce(new Promise(resolve => {resolveA = resolve;}));
+    useMapStore.getState().selectField({...mockField,seasonId:'A'});
+    const detailB = {...mockDetail,seasonId:'B',currentCrop:null,planting:null};
+    mockFetch.mockResolvedValueOnce(detailB);
+    useSeasonStore.setState({selectedSeasonId:'B'});
+    expect(useMapStore.getState().selectedDetail).toBeNull();
+    expect(mockFetch).toHaveBeenLastCalledWith('field-1','B');
+    await Promise.resolve(); resolveA({...mockDetail,seasonId:'A'}); await Promise.resolve();
+    expect(useMapStore.getState().selectedDetail).toEqual(detailB);
+    mockFetch.mockResolvedValueOnce(detailB);
+    useSeasonStore.getState().invalidateData();
+    expect(useMapStore.getState().selectedDetail).toBeNull();
+    await Promise.resolve(); expect(useMapStore.getState().selectedDetail).toEqual(detailB);
+    useSeasonStore.setState({selectedSeasonId:null});
+    expect(useMapStore.getState().selectedFieldId).toBeNull();
+  });
+});
+
+it('does not revive old field data when no season is selected', () => {
+  useSeasonStore.setState({selectedSeasonId:null});
+  useMapStore.getState().selectField(mockField);
+  expect(mockFetch).not.toHaveBeenCalled();
+  expect(useMapStore.getState().selectedFieldId).toBeNull();
 });

@@ -1,22 +1,12 @@
-import { useState, useEffect } from "react";
+import { useSelectedSeasonData } from "../../shared/lib/useSeasonData";
 import { useNavigate } from "react-router-dom";
 import { fetchFields } from "../../shared/api/fields";
 import { getCropColor } from "../../shared/config/crops";
-import type { Field } from "../../entities/field/types";
 
 export default function FieldsPage() {
   const navigate = useNavigate();
-  const [fields, setFields] = useState<Field[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetchFields()
-      .then((data) => { if (!cancelled) { setFields(data); setLoading(false); } })
-      .catch((err: Error) => { if (!cancelled) { setError(err.message); setLoading(false); } });
-    return () => { cancelled = true; };
-  }, []);
+  const {data, loading, error} = useSelectedSeasonData(fetchFields);
+  const fields = data ?? [];
 
   if (loading) {
     return (
@@ -31,7 +21,7 @@ export default function FieldsPage() {
   if (error) {
     return (
       <div className="flex items-center justify-center h-48 text-red-400 text-sm">
-        Не удалось загрузить поля
+        Не удалось загрузить поля: {error}
       </div>
     );
   }

@@ -1,20 +1,10 @@
-import { apiClient } from "./client";
+import { apiClient, withSeason } from "./client";
 import type { Field, FieldDetail } from "../../entities/field/types";
 
-// Кэш списка полей — данные статичны, повторные вызовы fetchFields() не делают лишних запросов
-let fieldsCache: Promise<Field[]> | null = null;
-
-export const fetchFields = (): Promise<Field[]> => {
-  if (!fieldsCache) {
-    fieldsCache = apiClient.get<Field[]>("/fields").catch((err) => {
-      fieldsCache = null; // сбрасываем кэш при ошибке, чтобы следующий вызов повторил запрос
-      throw err;
-    });
-  }
-  return fieldsCache;
-};
-
-export const fetchFieldDetail = (id: string) => apiClient.get<FieldDetail>(`/fields/${id}`);
+export const fetchFields = (seasonId?: string): Promise<Field[]> => apiClient.get(withSeason("/fields", seasonId));
+export type PhysicalField = Pick<Field, "id" | "name" | "area" | "cadastralNumber" | "coordinates">;
+export const fetchFieldsCatalog = (): Promise<PhysicalField[]> => apiClient.get("/fields/catalog");
+export const fetchFieldDetail = (id: string, seasonId?: string) => apiClient.get<FieldDetail>(withSeason(`/fields/${id}`, seasonId));
 
 export interface UpdateFieldInput {
   name?: string;
@@ -24,6 +14,9 @@ export interface UpdateFieldInput {
 
 export const updateField = async (id: string, data: UpdateFieldInput): Promise<Field> => {
   const result = await apiClient.put<Field>(`/fields/${id}`, data);
-  fieldsCache = null; // invalidate list cache
   return result;
 };
+
+export type CreateFieldInput = Pick<Field, "name" | "area"> & Partial<Pick<Field, "cadastralNumber" | "coordinates">>;
+export const createField = (input: CreateFieldInput): Promise<Field> => apiClient.post("/fields", input);
+export const deleteField = (id: string): Promise<{deleted: true}> => apiClient.delete(`/fields/${id}`);

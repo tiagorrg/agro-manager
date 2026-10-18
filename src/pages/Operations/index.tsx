@@ -1,5 +1,6 @@
-import { useState, useEffect, useMemo } from "react";
-import { fetchOperations, type CalendarOperation, type CalendarStatus } from "../../shared/api/operations";
+import { useSelectedSeasonData } from "../../shared/lib/useSeasonData";
+import { useState, useMemo } from "react";
+import { fetchOperations, type CalendarStatus } from "../../shared/api/operations";
 import { Select } from "../../shared/ui-kit/select";
 import type { OperationType } from "../../entities/operation/types";
 
@@ -37,9 +38,8 @@ function formatDate(dateStr: string): string {
 }
 
 export default function OperationsPage() {
-  const [ops, setOps] = useState<CalendarOperation[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const {data, loading, error} = useSelectedSeasonData(fetchOperations);
+  const ops = useMemo(() => (data ?? []).slice().sort((a,b) => b.date.localeCompare(a.date)), [data]);
 
   // Фильтры
   const [filterField, setFilterField]   = useState("");
@@ -47,21 +47,6 @@ export default function OperationsPage() {
   const [filterStatus, setFilterStatus] = useState("");
   const [dateFrom, setDateFrom]         = useState("");
   const [dateTo, setDateTo]             = useState("");
-
-  useEffect(() => {
-    let cancelled = false;
-    fetchOperations()
-      .then((data) => {
-        if (!cancelled) {
-          setOps(data.sort((a, b) => b.date.localeCompare(a.date)));
-          setLoading(false);
-        }
-      })
-      .catch((err: Error) => {
-        if (!cancelled) { setError(err.message); setLoading(false); }
-      });
-    return () => { cancelled = true; };
-  }, []);
 
   // Уникальные поля для select-ов
   const fieldOptions = useMemo(() => {

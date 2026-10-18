@@ -1,4 +1,4 @@
-import { apiClient } from "./client";
+import { apiClient, withSeason } from "./client";
 
 export type RecommendationSeverity = "high" | "medium" | "low" | "info";
 export type RecommendationKind = "overdue" | "stale" | "no_plan" | "upcoming";
@@ -23,5 +23,5 @@ export interface RecommendationsData {
   items: RecommendationItem[];
 }
 
-export const fetchRecommendations = () =>
-  apiClient.get<RecommendationsData>("/recommendations");
+export const fetchRecommendations = (seasonId?: string) =>
+  apiClient.get<RecommendationsData>(withSeason("/recommendations", seasonId));

@@ -103,7 +103,7 @@ export default function MapSidebar({ fields, loading, error }: Props) {
             ))}
           </div>
         )}
-        {error && <p className="text-xs text-red-400 p-3">Ошибка загрузки полей</p>}
+        {error && <p className="text-xs text-red-400 p-3">Ошибка загрузки полей: {error}</p>}
         {fields && (
           <ul className="space-y-1">
             {fields.map((field) => (

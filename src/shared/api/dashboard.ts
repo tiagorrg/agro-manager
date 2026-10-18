@@ -1,4 +1,4 @@
-import { apiClient } from "./client";
+import { apiClient, withSeason } from "./client";
 
 export interface CropDistribution {
   crop: string;
@@ -36,4 +36,4 @@ export interface DashboardData {
   yieldByYear: YieldByYear[];
 }
 
-export const fetchDashboard = () => apiClient.get<DashboardData>("/dashboard");
+export const fetchDashboard = (seasonId?: string) => apiClient.get<DashboardData>(withSeason("/dashboard", seasonId));

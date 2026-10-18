@@ -5,7 +5,7 @@ interface Props {
   field: FieldDetail;
 }
 
-type StageStatus = "done" | "overdue" | "planned" | "missing";
+type StageStatus = "inProgress" | "done" | "overdue" | "planned" | "missing";
 
 interface SeasonStage {
   type: OperationType;
@@ -27,6 +27,11 @@ const STAGES: SeasonStage[] = [
 ];
 
 const STATUS_VIEW: Record<StageStatus, { label: string; tone: string; dot: string }> = {
+  inProgress: {
+    label: "В процессе",
+    tone: "bg-blue-50 text-blue-700 border-blue-100",
+    dot: "bg-blue-500",
+  },
   done: {
     label: "Выполнено",
     tone: "bg-green-50 text-green-700 border-green-100",
@@ -61,11 +66,11 @@ function formatDate(date: string): string {
 }
 
 function isDone(operation: Operation): boolean {
-  return operation.status === "Факт" || operation.calendarStatus === "Выполнено";
+  return operation.calendarStatus === "Выполнено";
 }
 
 function isPlanned(operation: Operation): boolean {
-  return operation.status === "План" || operation.calendarStatus === "Запланировано";
+  return operation.calendarStatus === "Запланировано";
 }
 
 function getStageState(stage: SeasonStage, operations: Operation[], today: number): StageState {
@@ -82,6 +87,11 @@ function getStageState(stage: SeasonStage, operations: Operation[], today: numbe
       operation,
       caption: `Выполнено ${formatDate(operation.date)}`,
     };
+  }
+
+  const inProgress = stageOperations.find(operation => operation.calendarStatus === "В процессе");
+  if (inProgress) {
+    return {...stage, status: "inProgress", operation: inProgress, caption: `В работе: ${formatDate(inProgress.date)}`};
   }
 
   const overdue = stageOperations.filter(
@@ -121,15 +131,14 @@ export default function FieldSeasonPlan({ field }: Props) {
   const now = new Date();
   now.setHours(0, 0, 0, 0);
   const today = now.getTime();
-  const currentYear = now.getFullYear();
-  const seasonOperations = field.operations.filter(
-    (operation) => new Date(`${operation.date}T00:00:00`).getFullYear() === currentYear,
-  );
+  const seasonOperations = field.operations;
   const stages = STAGES.map((stage) => getStageState(stage, seasonOperations, today));
   const doneCount = stages.filter((stage) => stage.status === "done").length;
   const overdueCount = stages.filter((stage) => stage.status === "overdue").length;
   const missingCount = stages.filter((stage) => stage.status === "missing").length;
   const progress = Math.round((doneCount / stages.length) * 100);
+
+  if (!field.planting) return <section className="p-5 mb-6 bg-gray-50 rounded-2xl">Не засеяно: план работ появится после создания посева.</section>;
 
   return (
     <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 mb-6">
@@ -137,7 +146,7 @@ export default function FieldSeasonPlan({ field }: Props) {
         <div>
           <h2 className="text-sm font-semibold text-gray-700">План сезона</h2>
           <p className="text-xs text-gray-400 mt-1">
-            Ключевые этапы работ на {currentYear} год
+            Ключевые этапы работ выбранного сезона
           </p>
         </div>
         <div className="text-left sm:text-right">

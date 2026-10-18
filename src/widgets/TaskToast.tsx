@@ -1,5 +1,7 @@
-import { useState, useEffect } from "react";
-import { fetchOperations, type CalendarOperation } from "../shared/api/operations";
+import { useSelectedSeasonData } from "../shared/lib/useSeasonData";
+import { useSeasonStore } from "../store/seasonStore";
+import { useState } from "react";
+import { fetchOperations } from "../shared/api/operations";
 
 function tomorrowStr(): string {
   const d = new Date();
@@ -8,19 +10,11 @@ function tomorrowStr(): string {
 }
 
 export default function TaskToast() {
-  const [tasks, setTasks] = useState<CalendarOperation[]>([]);
-  const [dismissed, setDismissed] = useState(false);
-
-  useEffect(() => {
-    fetchOperations()
-      .then((ops) => {
-        const tomorrow = tomorrowStr();
-        setTasks(ops.filter((op) => op.date === tomorrow && op.calendarStatus === "Запланировано"));
-      })
-      .catch(() => {});
-  }, []);
-
-  if (dismissed || tasks.length === 0) return null;
+  const seasonId = useSeasonStore(s => s.selectedSeasonId);
+  const {data} = useSelectedSeasonData(fetchOperations);
+  const tasks = (data ?? []).filter(op => op.date === tomorrowStr() && op.calendarStatus === "Запланировано");
+  const [dismissedSeason, setDismissedSeason] = useState<string | null>(null);
+  if (dismissedSeason === seasonId || tasks.length === 0) return null;
 
   return (
     <div className="fixed bottom-5 right-5 z-50 w-72 bg-white border border-gray-200 rounded-xl shadow-lg p-4 flex flex-col gap-3">
@@ -30,7 +24,7 @@ export default function TaskToast() {
           <p className="text-xs text-gray-500 mt-0.5">{tasks.length} запланировано</p>
         </div>
         <button
-          onClick={() => setDismissed(true)}
+          onClick={() => setDismissedSeason(seasonId)}
           className="text-gray-400 hover:text-gray-600 text-base leading-none mt-0.5"
           aria-label="Закрыть"
         >

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { fetchFields } from "../shared/api/fields";
+import { fetchFieldsCatalog } from "../shared/api/fields";
 import { fetchWeather } from "../shared/api/weather";
 import { getWeatherInfo, formatWeekday, formatShortDate } from "../shared/lib/weatherCodes";
 import { Checkbox } from "../shared/ui-kit/checkbox";
@@ -36,7 +36,7 @@ function WeatherSection(_: WeatherSectionProps) {
   useEffect(() => {
     let cancelled = false;
 
-    fetchFields()
+    fetchFieldsCatalog()
       .then((fields) => {
         if (cancelled) return;
         const points = fields.flatMap((f) => f.coordinates?.coordinates[0] ?? []);

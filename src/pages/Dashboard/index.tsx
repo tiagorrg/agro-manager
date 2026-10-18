@@ -1,4 +1,4 @@
-import { useFetch } from "../../shared/lib/useFetch";
+import { useSelectedSeasonData } from "../../shared/lib/useSeasonData";
 import { fetchDashboard } from "../../shared/api/dashboard";
 import FieldsMiniMap from "../../widgets/dashboard/FieldsMiniMap";
 import WeatherWidget from "../../widgets/dashboard/WeatherWidget";
@@ -6,7 +6,7 @@ import DashboardMetrics from "../../components/DashboardMetrics";
 import RiskRecommendationsCenter from "../../components/RiskRecommendationsCenter";
 
 export default function DashboardPage() {
-  const { data, loading, error } = useFetch(fetchDashboard);
+  const { data, loading, error } = useSelectedSeasonData(fetchDashboard);
 
   return (
     <div className="flex flex-col gap-6 md:flex-row md:items-start">

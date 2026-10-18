@@ -1,4 +1,6 @@
-import { API_URL, IS_DEMO_MODE } from "../config";
+import { useSeasonStore } from "../../store/seasonStore";
+import { requestJson, requestBlob } from "./client";
+import { IS_DEMO_MODE } from "../config";
 import type {
   CreateDocumentTemplateInput,
   DocumentTemplatesCatalog,
@@ -13,17 +15,6 @@ import {
   fetchDemoDocumentTemplates,
   generateDemoDocument,
 } from "../demo/documents";
-
-const JSON_HEADERS = {
-  "Content-Type": "application/json",
-};
-
-interface ApiErrorPayload {
-  ok?: false;
-  error?: {
-    message?: string;
-  };
-}
 
 interface ApiSuccessEnvelope<T> {
   ok: true;
@@ -70,51 +61,6 @@ function mapTemplate(template: BackendTemplate): DocumentTemplate {
   };
 }
 
-async function requestJson<T>(path: string, options?: RequestInit): Promise<T> {
-  const response = await fetch(`${API_URL}${path}`, {
-    headers: JSON_HEADERS,
-    ...options,
-  });
-
-  if (!response.ok) {
-    let message = `HTTP ${response.status}: ${response.statusText}`;
-    try {
-      const payload = (await response.json()) as ApiErrorPayload;
-      if (payload.error?.message) {
-        message = payload.error.message;
-      }
-    } catch {
-      // ignore parsing errors for non-json payloads
-    }
-    throw new Error(message);
-  }
-
-  return response.json() as Promise<T>;
-}
-
-async function requestBlob(path: string, body: unknown): Promise<Blob> {
-  const response = await fetch(`${API_URL}${path}`, {
-    method: "POST",
-    headers: JSON_HEADERS,
-    body: JSON.stringify(body),
-  });
-
-  if (!response.ok) {
-    let message = `HTTP ${response.status}: ${response.statusText}`;
-    try {
-      const payload = (await response.json()) as ApiErrorPayload;
-      if (payload.error?.message) {
-        message = payload.error.message;
-      }
-    } catch {
-      // ignore parsing errors for non-json payloads
-    }
-    throw new Error(message);
-  }
-
-  return response.blob();
-}
-
 export const fetchDocumentTemplates = async (): Promise<DocumentTemplatesCatalog> => {
   if (IS_DEMO_MODE) {
     return fetchDemoDocumentTemplates();
@@ -140,7 +86,9 @@ export const createDocumentTemplate = async (
   payload: CreateDocumentTemplateInput,
 ): Promise<DocumentTemplate> => {
   if (IS_DEMO_MODE) {
-    return createDemoDocumentTemplate(payload);
+    const result = await createDemoDocumentTemplate(payload);
+    useSeasonStore.getState().invalidateData();
+    return result;
   }
 
   const response = await requestJson<
@@ -155,7 +103,9 @@ export const createDocumentTemplate = async (
 
 export const deleteDocumentTemplate = async (id: string): Promise<{ ok: true }> => {
   if (IS_DEMO_MODE) {
-    return deleteDemoDocumentTemplate(id);
+    const result = await deleteDemoDocumentTemplate(id);
+    useSeasonStore.getState().invalidateData();
+    return result;
   }
 
   await requestJson<ApiSuccessEnvelope<{ id: string; deleted: true }>>(
@@ -169,4 +119,4 @@ export const deleteDocumentTemplate = async (id: string): Promise<{ ok: true }> 
 };
 
 export const generateDocument = (payload: GenerateDocumentInput): Promise<Blob> =>
-  IS_DEMO_MODE ? generateDemoDocument(payload) : requestBlob("/documents/generate", payload);
+  IS_DEMO_MODE ? generateDemoDocument(payload) : requestBlob("/documents/generate", {method: "POST", body: JSON.stringify(payload)});

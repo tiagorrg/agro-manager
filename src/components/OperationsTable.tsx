@@ -33,12 +33,12 @@ export default function OperationsTable({ operations }: OperationsTableProps) {
           <div className="flex items-center gap-3 shrink-0">
             <span
               className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                op.status === "Факт"
+                op.calendarStatus === "Выполнено"
                   ? "bg-green-50 text-green-700"
                   : "bg-amber-50 text-amber-700"
               }`}
             >
-              {op.status}
+              {op.calendarStatus}
             </span>
             <span className="text-xs text-gray-400">
               {new Date(op.date).toLocaleDateString("ru")}

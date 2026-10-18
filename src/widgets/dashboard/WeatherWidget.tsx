@@ -1,14 +1,13 @@
 import { useState, useEffect, useMemo } from "react";
-import { fetchFields } from "../../shared/api/fields";
+import { fetchFieldsCatalog, type PhysicalField } from "../../shared/api/fields";
 import { fetchWeather } from "../../shared/api/weather";
 import type { WeatherData, DailyForecast } from "../../shared/api/weather";
 import { getWeatherInfo, formatWeekday, formatShortDate } from "../../shared/lib/weatherCodes";
-import type { Field } from "../../entities/field/types";
 
 const FORECAST_DAYS = 7;
 
 /** Вычисляет центроид всех координат всех полей */
-function computeCentroid(fields: Field[]): { lat: number; lng: number } {
+function computeCentroid(fields: PhysicalField[]): { lat: number; lng: number } {
   const points = fields.flatMap((f) => f.coordinates?.coordinates[0] ?? []);
   if (!points.length) throw new Error("У полей нет координат");
   const lat = points.reduce((s, [, lat]) => s + lat, 0) / points.length;
@@ -42,7 +41,7 @@ export default function WeatherWidget() {
   // Шаг 1 — загружаем поля один раз, вычисляем центроид
   useEffect(() => {
     let cancelled = false;
-    fetchFields()
+    fetchFieldsCatalog()
       .then((fields) => {
         if (!cancelled) setCentroid(computeCentroid(fields));
       })

@@ -1,8 +1,9 @@
+import { useSelectedSeasonData } from "../shared/lib/useSeasonData";
+import { useSeasonStore } from "../store/seasonStore";
 import { useState, useEffect } from "react";
 import { fetchFields } from "../shared/api/fields";
 import { createOperation, type CalendarOperation, type CreateOperationInput } from "../shared/api/operations";
 import { Select } from "../shared/ui-kit/select";
-import type { Field } from "../entities/field/types";
 import type { OperationType } from "../entities/operation/types";
 
 const OPERATION_TYPES: OperationType[] = ["Посев", "Обработка", "Уборка", "ВнесениеУдобрений"];
@@ -20,7 +21,10 @@ interface Props {
 }
 
 export default function NewTaskModal({ defaultDate, onClose, onCreate }: Props) {
-  const [fields, setFields] = useState<Field[]>([]);
+  const seasonId = useSeasonStore(s => s.selectedSeasonId);
+  const {data: fieldsData, error: fieldsError, loading} = useSelectedSeasonData(fetchFields);
+  const fields = fieldsData ?? [];
+  const plantedFields = fields.filter(field => field.planting !== null);
   const [fieldId, setFieldId] = useState("");
   const [type, setType] = useState<OperationType>("Посев");
   const [date, setDate] = useState(defaultDate ?? new Date().toISOString().slice(0, 10));
@@ -30,23 +34,24 @@ export default function NewTaskModal({ defaultDate, onClose, onCreate }: Props) 
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetchFields().then((data) => {
-      setFields(data);
-      if (data.length > 0) setFieldId(data[0].id);
-    });
-  }, []);
+    if (fieldsData && !fieldsData.some(field => field.id === fieldId && field.planting)) {
+      setFieldId(fieldsData.find(field => field.planting)?.id ?? "");
+    }
+  }, [fieldsData, fieldId]);
+  const season = useSeasonStore(s => s.seasons.find(item => item.id === s.selectedSeasonId));
+  const planting = fields.find(field => field.id === fieldId)?.planting;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fieldId) return;
+    if (!planting || !seasonId) return;
     setSaving(true);
     setError(null);
     try {
-      const input: CreateOperationInput = { fieldId, type, date };
-      if (timeStart) input.timeStart = timeStart;
-      if (timeEnd) input.timeEnd = timeEnd;
+      const input: CreateOperationInput = { plantingId: planting.id, type, plannedDate: date };
+      if (timeStart) input.plannedTimeStart = timeStart;
+      if (timeEnd) input.plannedTimeEnd = timeEnd;
       const op = await createOperation(input);
-      onCreate(op);
+      if (useSeasonStore.getState().selectedSeasonId === seasonId) onCreate(op);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Ошибка сохранения");
       setSaving(false);
@@ -77,7 +82,7 @@ export default function NewTaskModal({ defaultDate, onClose, onCreate }: Props) 
               value={fieldId}
               onChange={setFieldId}
               placeholder="Выберите поле"
-              options={fields.map((f) => ({
+              options={plantedFields.map((f) => ({
                 value: f.id,
                 label: `${f.name} (${f.currentCrop?.name ?? "Не засеяно"})`,
               }))}
@@ -97,6 +102,8 @@ export default function NewTaskModal({ defaultDate, onClose, onCreate }: Props) 
             <label className="block text-xs font-medium text-gray-600 mb-1">Дата</label>
             <input
               type="date"
+              min={season?.dateStart}
+              max={season?.dateEnd}
               value={date}
               onChange={(e) => setDate(e.target.value)}
               required
@@ -125,7 +132,8 @@ export default function NewTaskModal({ defaultDate, onClose, onCreate }: Props) 
             </div>
           </div>
 
-          {error && <p className="text-xs text-red-500">{error}</p>}
+          {(error || fieldsError) && <p role="alert" className="text-xs text-red-500">{error || fieldsError}</p>}
+          {!loading && !plantedFields.length && <p>Нет посевов в выбранном сезоне. Сначала добавьте посев.</p>}
 
           <div className="flex gap-2 justify-end pt-1">
             <button
@@ -137,7 +145,7 @@ export default function NewTaskModal({ defaultDate, onClose, onCreate }: Props) 
             </button>
             <button
               type="submit"
-              disabled={saving || !fieldId}
+              disabled={saving || loading || !planting}
               className="px-4 py-2 text-sm font-medium text-white bg-green-primary rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50"
             >
               {saving ? "Сохранение..." : "Создать"}

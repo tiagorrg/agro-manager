@@ -26,7 +26,8 @@ function FieldPopupContent({ field }: FieldPopupContentProps) {
   const selectedFieldId = useMapStore((s) => s.selectedFieldId);
   const selectedDetail = useMapStore((s) => s.selectedDetail);
 
-  const detail = field.id === selectedFieldId ? selectedDetail : null;
+  const detailError = useMapStore(s => s.error);
+  const detail = field.id === selectedFieldId && selectedDetail?.seasonId === field.seasonId ? selectedDetail : null;
   const lastOp =
     detail?.operations
       .slice()
@@ -41,7 +42,7 @@ function FieldPopupContent({ field }: FieldPopupContentProps) {
         <p>
           <span className="text-gray-400">Последняя операция: </span>
           {!detail ? (
-            <span className="text-gray-300">загрузка...</span>
+            <span className="text-gray-300">{detailError ?? "загрузка..."}</span>
           ) : lastOp ? (
             `${lastOp.type} · ${new Date(lastOp.date).toLocaleDateString("ru")}`
           ) : "—"}
@@ -134,7 +135,7 @@ export default function InteractiveMap({ fields, loading, error }: Props) {
       )}
       {error && (
         <div className="absolute inset-0 bg-red-50 flex items-center justify-center text-red-400 text-sm">
-          Ошибка загрузки карты
+          Ошибка загрузки карты: {error}
         </div>
       )}
     </div>

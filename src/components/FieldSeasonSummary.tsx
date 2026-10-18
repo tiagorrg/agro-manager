@@ -31,11 +31,11 @@ function getOperationTime(operation: Operation | null): number {
 }
 
 function isDone(operation: Operation): boolean {
-  return operation.status === "Факт" || operation.calendarStatus === "Выполнено";
+  return operation.calendarStatus === "Выполнено";
 }
 
 function isPlanned(operation: Operation): boolean {
-  return operation.status === "План" || operation.calendarStatus === "Запланировано";
+  return operation.calendarStatus === "Запланировано";
 }
 
 function getSeasonStatus(
@@ -47,6 +47,7 @@ function getSeasonStatus(
   tone: string;
   description: string;
 } {
+  if (!field.planting) return {label: "Не засеяно", tone: "bg-gray-50 text-gray-600 border-gray-100", description: "В выбранном сезоне посев отсутствует."};
   const inProgressCount = field.operations.filter((op) => op.calendarStatus === "В процессе").length;
   const hasHarvest = field.operations.some((op) => op.type === "Уборка" && isDone(op));
 
@@ -103,24 +104,14 @@ export default function FieldSeasonSummary({ field }: Props) {
   const overdueCount = sortedOperations.filter((op) => isPlanned(op) && getOperationTime(op) < today).length;
 
   const lastOperation = doneOperations[doneOperations.length - 1] ?? null;
-  const nextOperation =
-    futureOperations.find(isPlanned) ??
-    futureOperations[0] ??
-    null;
+  const nextOperation = futureOperations.find(isPlanned) ?? null;
 
-  const averageYield =
-    field.harvests.length > 0
-      ? field.harvests.reduce((sum, harvest) => sum + harvest.yield, 0) / field.harvests.length
-      : null;
-  const bestYield =
-    field.harvests.length > 0
-      ? Math.max(...field.harvests.map((harvest) => harvest.yield))
-      : null;
-  const latestHarvest = field.harvests
-    .slice()
-    .sort((a, b) => b.date.localeCompare(a.date))[0];
-  const latestYieldGap =
-    latestHarvest && bestYield !== null ? latestHarvest.yield - bestYield : null;
+  const harvestedArea = field.harvests.reduce((sum, harvest) => sum + harvest.harvestedArea, 0);
+  const grossHarvest = field.harvests.reduce((sum, harvest) => sum + harvest.grossHarvest, 0);
+  const averageYield = harvestedArea > 0 ? grossHarvest * 10 / harvestedArea : null;
+  const plannedYield = field.planting?.plannedYield ?? null;
+  const latestYieldGap = averageYield !== null && plannedYield !== null ? averageYield - plannedYield : null;
+  const latestHarvest = field.harvests.slice().sort((a,b) => b.date.localeCompare(a.date))[0];
   const seasonStatus = getSeasonStatus(field, nextOperation, overdueCount);
 
   return (
@@ -154,31 +145,31 @@ export default function FieldSeasonSummary({ field }: Props) {
           </p>
           <p className="text-sm font-semibold text-gray-800">{formatOperation(nextOperation)}</p>
           <p className="text-xs text-gray-400 mt-1">
-            {nextOperation ? "Ближайшая запланированная работа" : "Нужно добавить план"}
+            {nextOperation ? "Ближайшая запланированная работа" : field.planting ? "Нужно добавить план" : "Нет посева"}
           </p>
         </div>
 
         <div className="rounded-xl bg-gray-50 p-3 min-h-[86px]">
           <p className="text-[10px] font-medium text-gray-400 uppercase tracking-wide mb-1">
-            Средняя урожайность
+            Фактическая урожайность
           </p>
           <p className="text-sm font-semibold text-gray-800">
             {averageYield === null ? "Нет данных" : `${averageYield.toFixed(1)} ц/га`}
           </p>
           <p className="text-xs text-gray-400 mt-1">
-            {field.harvests.length > 0 ? `${field.harvests.length} сезонов в истории` : "Нет урожайных сезонов"}
+            {field.harvests.length > 0 ? `${harvestedArea} га убрано · ${grossHarvest} т` : "Нет данных по урожаю"}
           </p>
         </div>
 
         <div className="rounded-xl bg-gray-50 p-3 min-h-[86px]">
           <p className="text-[10px] font-medium text-gray-400 uppercase tracking-wide mb-1">
-            Отклонение от лучшего года
+            Отклонение от плана
           </p>
           <p className="text-sm font-semibold text-gray-800">
             {latestYieldGap === null
               ? "Нет данных"
               : latestYieldGap === 0
-                ? "Лучший результат"
+                ? "По плану"
                 : `${latestYieldGap.toFixed(1)} ц/га`}
           </p>
           <p className="text-xs text-gray-400 mt-1">

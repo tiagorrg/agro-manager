@@ -1,3 +1,4 @@
+import { useSelectedSeasonData } from "../../shared/lib/useSeasonData";
 import { useState, useEffect } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../../features/auth";
@@ -27,20 +28,9 @@ function todayStr(): string {
 export default function Navbar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const [todayCount, setTodayCount] = useState(0);
+  const {data: operations} = useSelectedSeasonData(fetchOperations);
+  const todayCount = (operations ?? []).filter(op => op.date === todayStr() && op.calendarStatus !== "Выполнено").length;
   const [menuOpen, setMenuOpen] = useState(false);
-
-  useEffect(() => {
-    fetchOperations()
-      .then((ops) => {
-        const today = todayStr();
-        const count = ops.filter(
-          (op) => op.date === today && op.calendarStatus !== "Выполнено"
-        ).length;
-        setTodayCount(count);
-      })
-      .catch(() => {});
-  }, []);
 
   useEffect(() => {
     if (!menuOpen) return;

@@ -167,6 +167,10 @@ export default function DocumentGenerationPanel({
     setOperationId((current) => current || defaultOperationId);
   }, [defaultOperationId, fallbackDate, operations.length]);
 
+  useEffect(() => {
+    setOperationId(current => operations.some(operation => operation.id === current) ? current : "");
+  }, [operations]);
+
   const operationOptions = useMemo(
     () =>
       completedOperations

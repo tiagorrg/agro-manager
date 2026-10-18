@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { useFetch } from "../shared/lib/useFetch";
+import { useSelectedSeasonData } from "../shared/lib/useSeasonData";
 import {
   fetchRecommendations,
   type RecommendationItem,
@@ -70,7 +70,7 @@ function RecommendationCard({ item }: { item: RecommendationItem }) {
 }
 
 export default function RiskRecommendationsCenter() {
-  const { data, loading, error } = useFetch(fetchRecommendations);
+  const { data, loading, error } = useSelectedSeasonData(fetchRecommendations);
 
   if (loading) return <RecommendationsSkeleton />;
 

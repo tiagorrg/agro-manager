@@ -1,7 +1,7 @@
-import { apiClient } from "./client";
+import { apiClient, withSeason } from "./client";
 import type { Operation, OperationType } from "../../entities/operation/types";
-export type { CalendarStatus } from "../../entities/operation/types";
 import type { CalendarStatus } from "../../entities/operation/types";
+export type { CalendarStatus } from "../../entities/operation/types";
 export type CalendarOperation = Operation;
 
 export interface LegacyCreateOperationInput {
@@ -30,8 +30,8 @@ export type CreateOperationInput =
   | LegacyCreateOperationInput
   | SeasonalCreateOperationInput;
 
-export const fetchOperations = (): Promise<CalendarOperation[]> =>
-  apiClient.get<CalendarOperation[]>("/operations");
+export const fetchOperations = (seasonId?: string): Promise<CalendarOperation[]> =>
+  apiClient.get<CalendarOperation[]>(withSeason("/operations", seasonId));
 
 export const createOperation = (
   data: CreateOperationInput,
@@ -53,7 +53,13 @@ export const rescheduleOperation = (
 export const patchOperationStatus = (
   id: string,
   calendarStatus: CalendarStatus,
+  actual: Pick<SeasonalCreateOperationInput, "actualDate" | "actualTimeStart" | "actualTimeEnd"> = {},
 ): Promise<CalendarOperation> =>
   apiClient.patch<CalendarOperation>(`/operations/${id}/status`, {
     calendarStatus,
+    ...actual,
   });
+
+export const updateOperation = (id: string, input: Partial<SeasonalCreateOperationInput>): Promise<CalendarOperation> =>
+  apiClient.put(`/operations/${id}`, input);
+export const deleteOperation = (id: string): Promise<{deleted: true}> => apiClient.delete(`/operations/${id}`);

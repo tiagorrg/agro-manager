@@ -1,3 +1,5 @@
+import { useSelectedSeasonData } from "../../shared/lib/useSeasonData";
+import { useSeasonStore } from "../../store/seasonStore";
 import { useEffect, useMemo, useState } from "react";
 import type {
   CreateDocumentTemplateInput,
@@ -6,7 +8,7 @@ import type {
   GenerateDocumentInput,
 } from "../../entities/document/types";
 import { fetchFields } from "../../shared/api/fields";
-import { fetchOperations, type CalendarOperation } from "../../shared/api/operations";
+import { fetchOperations } from "../../shared/api/operations";
 import {
   createDocumentTemplate,
   deleteDocumentTemplate,
@@ -40,11 +42,12 @@ export default function DocumentsPage() {
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
 
-  const [operations, setOperations] = useState<CalendarOperation[]>([]);
-  const [operationsLoading, setOperationsLoading] = useState(true);
-  const [operationsError, setOperationsError] = useState<string | null>(null);
-
-  const [fields, setFields] = useState<Field[]>([]);
+  const seasonId = useSeasonStore(s => s.selectedSeasonId);
+  const {data: operationData, loading: operationsLoading, error: operationsError} = useSelectedSeasonData(fetchOperations);
+  const {data: fieldData, error: fieldsError} = useSelectedSeasonData(fetchFields);
+  const operations = useMemo(() => operationData ?? [], [operationData]);
+  const fields = useMemo(() => fieldData ?? [], [fieldData]);
+  const [generationSeason, setGenerationSeason] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [generationError, setGenerationError] = useState<string | null>(null);
   const [generationSuccess, setGenerationSuccess] = useState<string | null>(null);
@@ -67,45 +70,6 @@ export default function DocumentsPage() {
           setTemplatesLoading(false);
         }
       });
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    fetchOperations()
-      .then((items) => {
-        if (!cancelled) {
-          setOperations(items);
-          setOperationsError(null);
-          setOperationsLoading(false);
-        }
-      })
-      .catch((error: Error) => {
-        if (!cancelled) {
-          setOperationsError(error.message);
-          setOperationsLoading(false);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    fetchFields()
-      .then((items) => {
-        if (!cancelled) {
-          setFields(items);
-        }
-      })
-      .catch(() => {});
 
     return () => {
       cancelled = true;
@@ -187,16 +151,20 @@ export default function DocumentsPage() {
       return;
     }
 
+    setGenerationSeason(seasonId);
     setIsGenerating(true);
     setGenerationError(null);
     setGenerationSuccess(null);
 
     try {
-      const blob = await generateDocument(payload);
+      if (!seasonId) throw new Error("Выберите сезон");
+      const blob = await generateDocument({...payload, seasonId});
+      if (useSeasonStore.getState().selectedSeasonId !== seasonId) return;
       const fileName = buildGeneratedFileName(template, payload.mode, payload);
       downloadGeneratedDocument(blob, fileName);
       setGenerationSuccess(`Документ ${fileName} сформирован и скачан.`);
     } catch (error) {
+      if (useSeasonStore.getState().selectedSeasonId !== seasonId) return;
       setGenerationError(
         error instanceof Error ? error.message : "Не удалось сформировать документ.",
       );
@@ -239,14 +207,15 @@ export default function DocumentsPage() {
 
         <div className="contents xl:block">
           <DocumentGenerationPanel
+            key={seasonId}
             templates={templates}
             operations={operations}
             fields={availableFields}
             isLoadingMeta={templatesLoading || operationsLoading}
-            operationsError={operationsError}
+            operationsError={operationsError ?? fieldsError}
             isGenerating={isGenerating}
-            generationError={generationError}
-            generationSuccess={generationSuccess}
+            generationError={generationSeason === seasonId ? generationError : null}
+            generationSuccess={generationSeason === seasonId ? generationSuccess : null}
             onGenerate={handleGenerateDocument}
           />
         </div>

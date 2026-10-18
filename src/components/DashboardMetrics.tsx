@@ -28,7 +28,7 @@ export default function DashboardMetrics({ data, loading, error }: Props) {
   if (error) {
     return (
       <p role="alert" className="text-sm text-red-500 bg-red-50 rounded-xl p-4">
-        Ошибка загрузки данных
+        Ошибка загрузки данных: {error}
       </p>
     );
   }
@@ -52,10 +52,16 @@ export default function DashboardMetrics({ data, loading, error }: Props) {
         icon={<IconFields />}
       />
       <MetricCard
-        label="Урожай (факт)"
+        label="Последний известный сбор"
         value={(data.harvestForecast ?? 0).toLocaleString("ru")}
         unit="т"
         trend={data.harvestTrend ?? null}
+        icon={<IconHarvest />}
+      />
+      <MetricCard
+        label="Урожай выбранного сезона"
+        value={data.hasSeasonHarvestData ? data.seasonHarvest.toLocaleString("ru") : "Нет данных по урожаю"}
+        unit={data.hasSeasonHarvestData ? "т" : ""}
         icon={<IconHarvest />}
       />
       <MetricCard

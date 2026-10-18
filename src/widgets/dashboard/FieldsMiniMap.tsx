@@ -1,6 +1,6 @@
 import { MapContainer, TileLayer, Polygon, Tooltip } from "react-leaflet";
 import { useNavigate } from "react-router-dom";
-import { useFetch } from "../../shared/lib/useFetch";
+import { useSelectedSeasonData } from "../../shared/lib/useSeasonData";
 import { fetchFields } from "../../shared/api/fields";
 import { getCropColor, CROP_COLORS } from "../../shared/config/crops";
 import { FitBounds } from "../../shared/ui-kit/map";
@@ -25,7 +25,7 @@ interface FieldsMiniMapProps {
 }
 
 export default function FieldsMiniMap({ showAction = true }: FieldsMiniMapProps) {
-  const { data: fields, loading, error } = useFetch(fetchFields);
+  const { data: fields, loading, error } = useSelectedSeasonData(fetchFields);
   const navigate = useNavigate();
 
   return (
