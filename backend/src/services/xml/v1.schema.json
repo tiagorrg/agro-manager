@@ -434,7 +434,7 @@
     },
     "polygon": {
       "type": "object",
-      "additionalProperties": false,
+      "additionalProperties": true,
       "required": [
         "type",
         "coordinates"

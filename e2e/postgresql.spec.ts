@@ -57,8 +57,10 @@ test("XML export and import into empty verified test DB, repeat skip, failed fil
   } finally {await closeTestDatabase();}
   await coreFlow(page);
   await nav(page, "XML-обмен");
-  const special = await page.request.post('http://localhost:3310/fields', {data:{name:'Кириллица & "кавычки"',area:1}});
+  const coordinates = { type: 'Polygon', coordinates: [[[39,46],[40,46],[40,47],[39,46]]], bbox: [39,46,40,47], source: { label: 'XML <metadata>', checked: true } };
+  const special = await page.request.post('http://localhost:3310/fields', {data:{name:'Кириллица & "кавычки"',area:1,coordinates}});
   expect(special.ok()).toBeTruthy();
+  const specialField = await special.json();
   const downloadEvent = page.waitForEvent('download');
   await page.getByRole('button', {name:'Скачать XML',exact:true}).click();
   const download = await downloadEvent;
@@ -69,6 +71,7 @@ test("XML export and import into empty verified test DB, repeat skip, failed fil
   const {parseExchangeXml, serializeExchangeXml} = require('../backend/src/services/xml/xmlFormat');
   const source = parseExchangeXml(xml);
   expect(source.fields.some((f: {name:string}) => f.name === 'Кириллица & "кавычки"')).toBeTruthy();
+  expect(source.fields.find((f: {id:string}) => f.id === specialField.id).coordinates).toEqual(coordinates);
   // Test process only: helper validates URL + current_database() before clearing _test schemas.
   try {
     const db = await resetTestDatabase();

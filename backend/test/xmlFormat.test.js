@@ -120,7 +120,7 @@ test('validator produces located issues for duplicate IDs and assignment identit
 test('validator rejects derived/API fields and noncanonical operation types', () => {
   const changes = [value => value.operations[0].equipmentIds = ['e1'], value => value.harvests[0].grossHarvest = 400, value => value.fields[0].area = 100,
     value => value.operationTypes[0].code = 'NewType', value => value.operations[0].type = 'NewType',
-    value => value.fields[0].coordinates.extra = true, value => value.crops[0].id = '  ', value => value.extra = []];
+    value => value.crops[0].id = '  ', value => value.extra = []];
   for (const change of changes) { const value = structuredClone(dataset); change(value); assert.ok(validateExchangeDataset(value).length); }
   for (const value of [null, [], {}, { ...dataset, crops: null }]) assert.ok(validateExchangeDataset(value).length);
 });
@@ -183,4 +183,13 @@ test('business key collisions are deferred to X02 transaction conflict handling'
   value.equipment[0].regNumber = value.equipment[1].regNumber;
   assert.deepEqual(validateExchangeDataset(value), []);
   assert.deepEqual(parseExchangeXml(serializeExchangeXml(value)), value);
+});
+
+test('Polygon foreign JSON members are preserved without prototype mutation', () => {
+  const value = structuredClone(dataset);
+  const extra = JSON.parse('{"__proto__":{"polluted":true},"constructor":{"prototype":{"polluted":true}},"bbox":[30,50,31,51],"extra":{"nested":[null,false,"<>&"]}}');
+  value.fields[0].coordinates = { ...value.fields[0].coordinates, ...extra };
+  const result = parseExchangeXml(serializeExchangeXml(value));
+  assert.deepEqual(result.fields[0].coordinates, value.fields[0].coordinates);
+  assert.equal({}.polluted, undefined);
 });

@@ -288,3 +288,39 @@ test('HTTP exhausted serialization retries return one 409 response and leave no 
     assert.equal(await exportDataset(db), beforeXml); assert.equal(await auditCount(), beforeAudit);
   } finally { await app.close(); }
 });
+
+
+test('HTTP CRUD Polygon extras, holes and null survive export/import into guarded empty test database', async () => {
+  const app = await startTestApp({ db });
+  try {
+    const request = async (route, method, body) => {
+      const response = await fetch(app.url + route, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      assert.equal(response.status, method === 'POST' ? 201 : 200);
+      return response.json();
+    };
+    const polygon = { type: 'Polygon', coordinates: [
+      [[39,46],[40,46],[40,47],[39,46]],
+      [[39.4,46.2],[39.6,46.2],[39.6,46.3],[39.4,46.2]],
+    ], bbox: [39,46,40,47], source: { label: '<Survey & field>', revision: 1, tags: [null, true, 'a'] } };
+    const created = await request('/fields', 'POST', { name: 'Граница с метаданными', area: 10, coordinates: polygon });
+    assert.deepEqual(created.coordinates, polygon);
+    const updatedPolygon = { ...polygon, source: { ...polygon.source, revision: 2 }, foreign: { nested: ['unchanged', { value: null }] } };
+    const updated = await request('/fields/' + created.id, 'PUT', { coordinates: updatedPolygon });
+    assert.deepEqual(updated.coordinates, updatedPolygon);
+    const nullField = await request('/fields', 'POST', { name: 'Без границы', area: 5, coordinates: null });
+    let response = await fetch(app.url + '/data-exchange/export');
+    assert.equal(response.status, 200);
+    const xml = await response.text();
+    const parsed = parseExchangeXml(xml);
+    assert.deepEqual(parsed.fields.find(row => row.id === created.id).coordinates, updatedPolygon);
+    assert.equal(parsed.fields.find(row => row.id === nullField.id).coordinates, null);
+    db = await resetTestDatabase();
+    assert.equal((await db.query('SELECT count(*)::int AS n FROM core.fields')).rows[0].n, 0);
+    response = await fetch(app.url + '/data-exchange/import', { method: 'POST', headers: { 'Content-Type': 'application/xml' }, body: xml });
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).added.fields, 2);
+    response = await fetch(app.url + '/data-exchange/export');
+    assert.equal(response.status, 200);
+    assert.deepEqual(parseExchangeXml(await response.text()), parsed);
+  } finally { await app.close(); }
+});
