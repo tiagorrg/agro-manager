@@ -12,9 +12,11 @@ export interface Field {
   id: string;
   name: string;
   area: number;          // га
-  cadastralNumber?: string;
-  currentCrop: CurrentCrop;
-  coordinates: FieldCoordinates;
+  cadastralNumber: string | null;
+  seasonId: string | null;
+  planting: import("../planting/types").Planting | null;
+  currentCrop: CurrentCrop | null;
+  coordinates: FieldCoordinates | null;
 }
 
 export interface FieldDetail extends Field {

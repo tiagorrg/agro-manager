@@ -1,8 +1,7 @@
-export type EquipmentType = "Трактор" | "Комбайн" | "Опрыскиватель";
-
 export interface Equipment {
-  id: number;
+  id: string;
   name: string;
-  type: EquipmentType;
+  type: string;
   model: string;
+  regNumber: string | null;
 }

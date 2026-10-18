@@ -36,7 +36,7 @@ function FieldPopupContent({ field }: FieldPopupContentProps) {
     <div className="min-w-[190px]">
       <p className="font-semibold text-gray-800 text-sm leading-tight">{field.name}</p>
       <div className="mt-2 space-y-1 text-xs text-gray-500">
-        <p><span className="text-gray-400">Культура: </span>{field.currentCrop.name}</p>
+        <p><span className="text-gray-400">Культура: </span>{(field.currentCrop?.name ?? "Не засеяно")}</p>
         <p><span className="text-gray-400">Площадь: </span>{field.area} га</p>
         <p>
           <span className="text-gray-400">Последняя операция: </span>
@@ -65,7 +65,8 @@ export default function InteractiveMap({ fields, loading, error }: Props) {
   // Вычисляем начальный центр из данных полей вместо хардкода
   const initialCenter = useMemo((): [number, number] => {
     if (!fields?.length) return [46.26, 39.52];
-    const allPoints = fields.flatMap((f) => f.coordinates.coordinates[0]);
+    const allPoints = fields.flatMap((f) => f.coordinates?.coordinates[0] ?? []);
+    if (!allPoints.length) return [46.26, 39.52];
     const lat = allPoints.reduce((s, [, y]) => s + y, 0) / allPoints.length;
     const lng = allPoints.reduce((s, [x]) => s + x, 0) / allPoints.length;
     return [lat, lng];
@@ -75,7 +76,7 @@ export default function InteractiveMap({ fields, loading, error }: Props) {
   useEffect(() => {
     if (!selectedFieldId || !fields) return;
     const field = fields.find((f) => f.id === selectedFieldId);
-    if (!field) return;
+    if (!field?.coordinates) return;
     const map = mapRef.current;
     if (!map) return;
     const { bounds } = getPolygonMeta(field.coordinates.coordinates);
@@ -99,7 +100,8 @@ export default function InteractiveMap({ fields, loading, error }: Props) {
           />
           <FitBounds fields={fields} />
           {fields.map((field) => {
-            const color = getCropColor(field.currentCrop.name);
+            if (!field.coordinates) return null;
+            const color = getCropColor((field.currentCrop?.name ?? "Не засеяно"));
             const isSelected = field.id === selectedFieldId;
             const positions = field.coordinates.coordinates[0].map(
               ([lng, lat]) => [lat, lng] as LatLngTuple

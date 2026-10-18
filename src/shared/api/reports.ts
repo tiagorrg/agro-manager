@@ -4,7 +4,7 @@ export interface FieldStat {
   id: string;
   name: string;
   area: number;
-  crop: string;
+  crop: string | null;
   total: number;
   completed: number;
 }
@@ -13,6 +13,7 @@ export type ReportScope = "farm" | "field";
 
 export interface ReportFilters {
   scope: ReportScope;
+  seasonId?: string;
   fieldId?: string;
   dateFrom?: string;
   dateTo?: string;
@@ -22,12 +23,12 @@ export interface ReportField {
   id: string;
   name: string;
   area: number;
-  crop: string;
+  crop: string | null;
 }
 
 export interface ReportsData {
   scope: ReportScope;
-  filters: { fieldId: string; dateFrom: string; dateTo: string };
+  filters: { seasonId: string | null; fieldId: string; dateFrom: string; dateTo: string };
   selectedField: ReportField | null;
   byType: Record<string, number>;
   byStatus: Record<string, number>;

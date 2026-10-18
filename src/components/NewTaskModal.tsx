@@ -79,7 +79,7 @@ export default function NewTaskModal({ defaultDate, onClose, onCreate }: Props) 
               placeholder="Выберите поле"
               options={fields.map((f) => ({
                 value: f.id,
-                label: `${f.name} (${f.currentCrop.name})`,
+                label: `${f.name} (${f.currentCrop?.name ?? "Не засеяно"})`,
               }))}
             />
           </div>

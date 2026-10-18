@@ -7,7 +7,7 @@ interface Props {
 }
 
 export default function FieldHeader({ field, onEdit }: Props) {
-  const color = getCropColor(field.currentCrop.name);
+  const color = getCropColor((field.currentCrop?.name ?? "Не засеяно"));
   return (
     <div className="flex items-start gap-3 mb-6">
       <span
@@ -17,7 +17,7 @@ export default function FieldHeader({ field, onEdit }: Props) {
       <div className="flex-1">
         <h1 className="text-2xl font-bold text-gray-800">{field.name}</h1>
         <p className="text-sm text-gray-400 mt-0.5">
-          {field.currentCrop.name} · {field.area} га
+          {(field.currentCrop?.name ?? "Не засеяно")} · {field.area} га
           {field.cadastralNumber && ` · ${field.cadastralNumber}`}
         </p>
       </div>

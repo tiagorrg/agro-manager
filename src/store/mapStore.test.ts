@@ -12,8 +12,11 @@ const mockField: Field = {
   id: "field-1",
   name: "Поле 1",
   area: 50,
+  cadastralNumber: null,
+  seasonId: "season-1",
+  planting: {id:"planting-1",fieldId:"field-1",seasonId:"season-1",cropId:"crop-1",area:50,plannedYield:null},
   currentCrop: { id: "crop-1", name: "Пшеница озимая" },
-  coordinates: { type: "Polygon", coordinates: [[[39.0, 46.0], [39.1, 46.1]]] },
+  coordinates: { type: "Polygon", coordinates: [[[39.0, 46.0], [39.1, 46.0], [39.1, 46.1], [39.0, 46.0]]] },
 };
 
 const mockDetail = { ...mockField, operations: [], harvests: [] };

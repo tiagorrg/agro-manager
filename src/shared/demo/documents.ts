@@ -9,8 +9,10 @@ import type {
   DocumentTokenDefinition,
   GenerateDocumentInput,
 } from "../../entities/document/types";
+import type { Field } from "../../entities/field/types";
 import type { CalendarOperation } from "../api/operations";
 import { demoData } from "./api";
+import { date, domainError } from "./seasonalData";
 
 interface StoredDocumentTemplate extends DocumentTemplate {
   contentBase64: string;
@@ -398,12 +400,11 @@ function normalize(value: unknown) {
   return value == null ? "" : String(value);
 }
 
-function fieldHeader(fieldId?: string | null) {
-  const field = fieldId ? demoData.getFields().find((item) => item.id === fieldId) : null;
+function fieldHeader(field: Field | null) {
 
   if (!field) {
     return {
-      field_name: fieldId ? "" : "Все поля",
+      field_name: "Все поля",
       field_area: "",
       field_cadastral_number: "",
     };
@@ -414,6 +415,11 @@ function fieldHeader(fieldId?: string | null) {
     field_area: normalize(field.area),
     field_cadastral_number: normalize(field.cadastralNumber),
   };
+}
+
+function equipmentTokens(operation: CalendarOperation, prefix = '') {
+  const entries = [['name','name'],['type','type'],['model','model'],['reg_number','regNumber']] as const;
+  return Object.fromEntries(entries.map(([token,key]) => [`${prefix}equipment_${token}`, operation.equipmentList.map(e => normalize(e[key])).join('; ')]));
 }
 
 function operationPayload(operation: CalendarOperation) {
@@ -427,15 +433,12 @@ function operationPayload(operation: CalendarOperation) {
     time_end: normalize(operation.timeEnd),
     field_id: normalize(operation.fieldId),
     crop_name: normalize(operation.crop?.name),
-    crop_code: normalize(demoData.getCrops().find((crop) => crop.id === operation.crop?.id)?.code),
-    equipment_name: normalize((operation as CalendarOperation & { equipment?: { name?: string } }).equipment?.name),
-    equipment_type: normalize((operation as CalendarOperation & { equipment?: { type?: string } }).equipment?.type),
-    equipment_model: normalize((operation as CalendarOperation & { equipment?: { model?: string } }).equipment?.model),
-    equipment_reg_number: normalize((operation as CalendarOperation & { equipment?: { regNumber?: string | null } }).equipment?.regNumber),
+    crop_code: normalize(operation.crop.code),
+    ...equipmentTokens(operation),
   };
 }
 
-function resolveDocumentData(template: StoredDocumentTemplate, payload: GenerateDocumentInput) {
+export async function resolveDemoDocumentData(template: Pick<DocumentTemplate, 'name'|'type'>, payload: GenerateDocumentInput) {
   const now = new Date();
   const base = {
     document_date: formatDate(now),
@@ -449,10 +452,7 @@ function resolveDocumentData(template: StoredDocumentTemplate, payload: Generate
       throw new Error("Для одиночного документа выберите операцию.");
     }
 
-    const operation = demoData
-      .getOperations()
-      .map(demoData.enrichOperation)
-      .find((item) => item.id === payload.operationId);
+    const operation = demoData.getOperation(payload.operationId, payload.seasonId);
 
     if (!operation) {
       throw new Error("Операция для документа не найдена.");
@@ -463,7 +463,7 @@ function resolveDocumentData(template: StoredDocumentTemplate, payload: Generate
       period_start: operation.date,
       period_end: operation.date,
       operations_count: "1",
-      ...fieldHeader(operation.fieldId),
+      ...fieldHeader(operation.field),
       ...operationPayload(operation),
     };
   }
@@ -479,9 +479,11 @@ function resolveDocumentData(template: StoredDocumentTemplate, payload: Generate
     throw new Error("Дата начала периода не может быть позже даты окончания.");
   }
 
-  const items = demoData
-    .getOperations()
-    .map(demoData.enrichOperation)
+  if (!['by_day','by_period'].includes(payload.mode) || !date(dateFrom) || !date(dateTo)) domainError('Некорректный режим или период',400,'INVALID_REQUEST');
+  const context = demoData.getSeasonData(payload.seasonId);
+  const selectedField = payload.fieldId ? context.fields.find(f => f.id === payload.fieldId) : null;
+  if (payload.fieldId && !selectedField) domainError('Поле не найдено',404,'NOT_FOUND');
+  const items = context.operations
     .filter((operation) => operation.date >= dateFrom && operation.date <= dateTo)
     .filter((operation) => !payload.fieldId || operation.fieldId === payload.fieldId)
     .filter((operation) => operation.calendarStatus === "Выполнено");
@@ -495,7 +497,7 @@ function resolveDocumentData(template: StoredDocumentTemplate, payload: Generate
     period_start: dateFrom,
     period_end: dateTo,
     operations_count: String(items.length),
-    ...fieldHeader(payload.fieldId),
+    ...fieldHeader(selectedField ?? null),
     items: items.map((operation, index) => ({
       item_index: String(index + 1),
       item_operation_id: operation.id,
@@ -508,13 +510,10 @@ function resolveDocumentData(template: StoredDocumentTemplate, payload: Generate
       item_field_id: operation.fieldId,
       item_field_name: normalize(operation.field?.name),
       item_field_area: normalize(operation.field?.area),
-      item_field_cadastral_number: normalize(demoData.getFields().find((field) => field.id === operation.fieldId)?.cadastralNumber),
+      item_field_cadastral_number: normalize(operation.field.cadastralNumber),
       item_crop_name: normalize(operation.crop?.name),
-      item_crop_code: normalize(demoData.getCrops().find((crop) => crop.id === operation.crop?.id)?.code),
-      item_equipment_name: normalize((operation as CalendarOperation & { equipment?: { name?: string } }).equipment?.name),
-      item_equipment_type: normalize((operation as CalendarOperation & { equipment?: { type?: string } }).equipment?.type),
-      item_equipment_model: normalize((operation as CalendarOperation & { equipment?: { model?: string } }).equipment?.model),
-      item_equipment_reg_number: normalize((operation as CalendarOperation & { equipment?: { regNumber?: string | null } }).equipment?.regNumber),
+      item_crop_code: normalize(operation.crop.code),
+      ...equipmentTokens(operation, 'item_'),
     })),
   };
 }
@@ -546,6 +545,7 @@ export async function generateDemoDocument(payload: GenerateDocumentInput): Prom
   const zip = getZip(template.contentBase64);
   replaceRegistryControlTags(zip);
 
+  const data = await resolveDemoDocumentData(template, payload);
   try {
     const document = new Docxtemplater(zip, {
       delimiters: { start: "[", end: "]" },
@@ -555,7 +555,7 @@ export async function generateDemoDocument(payload: GenerateDocumentInput): Prom
         return "";
       },
     });
-    document.render(resolveDocumentData(template, payload));
+    document.render(data);
 
     return document.getZip().generate({
       type: "blob",

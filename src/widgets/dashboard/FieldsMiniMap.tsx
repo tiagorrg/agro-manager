@@ -70,7 +70,8 @@ export default function FieldsMiniMap({ showAction = true }: FieldsMiniMapProps)
             />
             <FitBounds fields={fields} />
             {fields.map((field) => {
-              const color = getCropColor(field.currentCrop.name);
+              if (!field.coordinates) return null;
+              const color = getCropColor((field.currentCrop?.name ?? "Не засеяно"));
               // GeoJSON: [lng, lat] → Leaflet: [lat, lng]
               const positions = field.coordinates.coordinates[0].map(
                 ([lng, lat]) => [lat, lng] as [number, number]
@@ -89,7 +90,7 @@ export default function FieldsMiniMap({ showAction = true }: FieldsMiniMapProps)
                   <Tooltip sticky>
                     <span className="font-medium">{field.name}</span>
                     <br />
-                    {field.currentCrop.name} · {field.area} га
+                    {(field.currentCrop?.name ?? "Не засеяно")} · {field.area} га
                   </Tooltip>
                 </Polygon>
               );

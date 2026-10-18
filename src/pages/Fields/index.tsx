@@ -45,7 +45,7 @@ export default function FieldsPage() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {fields.map((field) => {
-          const color = getCropColor(field.currentCrop.name);
+          const color = getCropColor((field.currentCrop?.name ?? "Не засеяно"));
           return (
             <div
               key={field.id}
@@ -57,7 +57,7 @@ export default function FieldsPage() {
               <div className="p-5 flex flex-col gap-3 flex-1">
                 <div>
                   <h2 className="text-base font-semibold text-gray-800">{field.name}</h2>
-                  <p className="text-sm text-gray-400 mt-0.5">{field.currentCrop.name}</p>
+                  <p className="text-sm text-gray-400 mt-0.5">{(field.currentCrop?.name ?? "Не засеяно")}</p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">

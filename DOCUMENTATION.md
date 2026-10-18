@@ -1,7 +1,7 @@
 # AgroScope — Документация проекта
 
 > Дипломный проект. Веб-система управления сельскохозяйственными угодьями.
-> Базовое описание — май 2026; PostgreSQL-инфраструктура и запуск обновлены **18 октября 2026**. Схема `core` и учебный seed выполнены на C02, SQL-правила и аудит — на C03; C04 подключает SQL CRUD справочников, полей и посевов; C05 — операции, назначения техники и сборы урожая. C06 подключает сезонные dashboard/reports/recommendations и асинхронный DOCX к PostgreSQL. Frontend/demo и сквозная приёмка остаются последующими этапами.
+> Базовое описание — май 2026; PostgreSQL-инфраструктура и запуск обновлены **18 октября 2026**. Схема `core` и учебный seed выполнены на C02, SQL-правила и аудит — на C03; C04 подключает SQL CRUD справочников, полей и посевов; C05 — операции, назначения техники и сборы урожая. C06 подключает сезонные dashboard/reports/recommendations и асинхронный DOCX к PostgreSQL. C07 переводит автономное demo-хранилище и общие frontend DTO. Полноценный сезонный интерфейс C08 и сквозная приёмка C09 остаются последующими этапами.
 
 ---
 
@@ -308,7 +308,7 @@ BrowserRouter или HashRouter в demo-сборке
 |---|---|---|---|
 | Общая площадь | `totalArea` | га | `areaTrend` % |
 | Активных полей | `activeFields` | поля | — |
-| Прогноз урожая | `harvestForecast` | т | `harvestTrend` % |
+| Последний известный сбор (API; подпись UI обновляется в C08) | `harvestForecast` | т | `harvestTrend` % |
 | Выполнено работ | `completedOpsPercent` | % | — |
 
 Все числовые значения защищены от `undefined`: `(data.totalArea ?? 0).toLocaleString("ru")`.
@@ -531,7 +531,7 @@ Express API. Вместо этого `shared/api/client.ts` передает JSO
 ```ts
 interface DashboardData {
   totalArea: number;
-  areaTrend: number | null; // backend C06, frontend DTO обновляется в C07/C08
+  areaTrend: number | null; // backend C06 и общий frontend DTO C07
   seasonHarvest: number;
   hasSeasonHarvestData: boolean;
   activeFields: number;
@@ -657,74 +657,144 @@ formatShortDate(dateStr: string): string // "2026-03-13" → "13 мар"
 #### `entities/field/types.ts`
 
 ```ts
-interface FieldCoordinates {
+export interface FieldCoordinates {
   type: "Polygon";
-  coordinates: [number, number][][]; // GeoJSON: [[lng, lat], ...]
+  coordinates: [number, number][][];
 }
 
-interface CurrentCrop {
+export interface CurrentCrop {
   id: string;
   name: string;
 }
 
-interface Field {
+export interface Field {
   id: string;
   name: string;
-  area: number;             // га
-  cadastralNumber?: string;
-  currentCrop: CurrentCrop;
-  coordinates: FieldCoordinates;
+  area: number;          // га
+  cadastralNumber: string | null;
+  seasonId: string | null;
+  planting: import("../planting/types").Planting | null;
+  currentCrop: CurrentCrop | null;
+  coordinates: FieldCoordinates | null;
 }
 
-interface FieldDetail extends Field {
-  operations: Operation[];
-  harvests: Harvest[];
+export interface FieldDetail extends Field {
+  operations: import("../operation/types").Operation[];
+  harvests: import("../harvest/types").Harvest[];
+}
+```
+
+#### `entities/season/types.ts`
+
+```ts
+export interface Season {
+  id: string;
+  name: string;
+  dateStart: string;
+  dateEnd: string;
+}
+```
+
+#### `entities/planting/types.ts`
+
+```ts
+export interface Planting {
+  id: string;
+  fieldId: string;
+  seasonId: string;
+  cropId: string;
+  area: number;
+  plannedYield: number | null;
+}
+```
+
+#### `entities/crop/types.ts`
+
+```ts
+export interface Crop {
+  id: string;
+  name: string;
+  code: string;
+  vegetationPeriod: number;
+  plannedYield: number | null;
 }
 ```
 
 #### `entities/operation/types.ts`
 
 ```ts
-type OperationType = "Посев" | "Обработка" | "Уборка" | "ВнесениеУдобрений";
-type OperationStatus = "План" | "Факт";
-
-interface Operation {
+import type { Field } from "../field/types";
+import type { Crop } from "../crop/types";
+import type { Equipment } from "../equipment/types";
+export type OperationType =
+  | "Посев"
+  | "Обработка"
+  | "Уборка"
+  | "ВнесениеУдобрений";
+export type OperationStatus = "План" | "Факт";
+export type CalendarStatus = "Запланировано" | "В процессе" | "Выполнено";
+export interface Operation {
   id: string;
+  plantingId: string;
+  seasonId: string;
   fieldId: string;
+  cropId: string;
   type: OperationType;
   status: OperationStatus;
-  date: string;             // ISO 8601
-  description?: string;
-  equipmentId?: string;
-  plannedYield?: number;    // ц/га
+  calendarStatus: CalendarStatus;
+  plannedDate: string;
+  date: string;
+  plannedTimeStart: string | null;
+  plannedTimeEnd: string | null;
+  actualDate: string | null;
+  actualTimeStart: string | null;
+  actualTimeEnd: string | null;
+  timeStart: string | null;
+  timeEnd: string | null;
+  description: string | null;
+  equipmentIds: string[];
+  equipmentList: Equipment[];
+  equipmentId: string | null;
+  equipment: Equipment | null;
+  field: Field;
+  crop: Crop;
 }
 ```
 
 #### `entities/harvest/types.ts`
 
 ```ts
-interface Harvest {
+export interface Harvest {
   id: string;
+  plantingId: string;
+  seasonId: string;
+  harvestedArea: number; // га
+  field: import("../field/types").Field;
+  crop: import("../crop/types").Crop;
   fieldId: string;
-  year: number;
-  crop: string;
-  yieldPerHa: number;   // ц/га
-  totalYield: number;   // ц
+  date: string;               // ISO date (дата уборки)
+  cropId: string;
+  grossHarvest: number;       // т (валовый сбор)
+  yield: number;              // ц/га (урожайность)
+  grainQuality: string | null;
 }
 ```
 
 #### `entities/equipment/types.ts`
 
 ```ts
-type EquipmentType = "Трактор" | "Комбайн" | "Опрыскиватель";
-
-interface Equipment {
+export interface Equipment {
   id: string;
   name: string;
-  type: EquipmentType;
+  type: string;
   model: string;
+  regNumber: string | null;
 }
 ```
+
+`CalendarOperation` является alias `Operation`. Ответы содержат обязательные nullable-поля;
+создание операции принимает совместимый legacy input (fieldId/date) либо новый (plantingId/plannedDate).
+C07 добавляет только необходимые null guards в старые потребители; сезонное обновление UI — C08.
 
 ---
 
@@ -985,7 +1055,7 @@ GET list/detail, POST 201, partial PUT, DELETE. Фильтры списка: `se
 `getStoredInTransaction(client,id)` для последующего XML: caller ID и client,
 без вложенной транзакции; физические camelCase данные, точные decimal-строки сбора
 и ISO DATE. Недоступная БД даёт 503, перехода на массивы нет. C06 consumers также
-читают PostgreSQL; frontend/demo к сезонному CRUD на этом этапе не переводились.
+читают PostgreSQL; C07 добавляет сезонный demo CRUD и DTO; полный сезонный frontend — C08.
 
 ### GET /dashboard
 Принимает seasonId, по умолчанию — максимальный dateEnd/id ASC. Физическая площадь
@@ -1333,3 +1403,46 @@ git commit --amend --no-edit
 ```
 
 `post-commit` не отменяет уже созданный коммит, а сразу напоминает дополнить документацию и добавить изменения через `amend`.
+
+
+## Автономное demo-хранилище C07
+
+`src/shared/demo/storage.ts`: `readDemoSnapshot()` возвращает `{data,error,legacyBackup}`;
+`mutateDemoSnapshot(fn)` выполняет синхронное изменение копии, проверяет весь набор
+и сохраняет одним `localStorage.setItem("agro_demo_v2:database", ...)` (version 2).
+В снимке сохраняются все семь редактируемых сущностей. При ошибке данные не сбрасываются.
+
+До переноса v1 сохраняется `agro_demo_v2:legacy_backup`. Одна исходная строка
+скачивается через `exportLegacyBackup(): Blob` без изменений (включая `broken{`);
+две строки сохраняются в JSON-объекте `{fields:<исходная строка>,operations:<исходная строка>}`.
+Отсутствие legacy возвращает `legacyBackup:null`; JSON `null` является ошибкой данных.
+Quota/повреждённый JSON/конфликт культур не подменяются seed и не стирают v1.
+Пользовательские DOCX и скрытые стандартные шаблоны сохраняют прежние v1-ключи.
+
+Seed demo независим от backend: 10 полей, 2 культуры, 4 единицы техники,
+3 явных сезона (2024–2026), 30 посевов, 22 операции, 20 сборов.
+Legacy currentCrop и операции относятся к известному сезону 2026 с интервалом
+2025-09-01..2026-12-31: осенний посев 2025 относится к урожайному сезону 2026.
+Дата пользовательской v1 операции вне этого интервала считается неоднозначной:
+перенос останавливается с исходным backup, сезон по году даты не придумывается.
+Исторические сборы привязаны отдельным явным demo-манифестом к сезонам 2024/2025.
+Новые v2 сезоны пользователь задаёт явно. Историческая площадь сборов берётся из browser
+fixtures; конфликт с уменьшенным полем останавливает перенос. demo h3 — field2,
+подсолнечник, 261.8 т, 85 га; совпадающий backend ID не используется.
+
+Domain-проверки повторяют предметные SQL-правила связей, уникальности, диапазонов
+сезона, площади посева/сборов и неизменности истории. Уборочная масса хранится в
+тоннах; yield вычисляется как масса × 10 / площадь, средняя урожайность — через
+суммы массы и площади. Dashboard различает отсутствие сборов и зарегистрированный
+ноль (`hasSeasonHarvestData`), учитывает только завершённые операции; reports
+оставляет незасеянные поля с `crop:null`. Demo DOCX принимает seasonId, показывает
+историческую культуру и все назначения техники через `; `, по одной строке на операцию.
+
+Валидный снимок записывается атомарно. Проверка исходной строки/ревизии отвергает
+наблюдаемые конкурентные изменения. Между вкладками у localStorage нет CAS/SQL
+изоляции: при строго одновременных записях последняя запись может затереть другую.
+Web Locks и асинхронная mutation API в C07 не добавлялись.
+
+C08 должен подключить выбор сезона и явный refetch, полный CRUD UI, сообщения об
+ошибках demo и скачивание backup; текущие минимальные null guards не считаются этой
+интеграцией. Browser acceptance, включая карту и DOCX в браузере, — отдельный C09.

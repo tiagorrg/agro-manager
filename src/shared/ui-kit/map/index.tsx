@@ -10,7 +10,7 @@ export function FitBounds({ fields }: { fields: Field[] }) {
   useEffect(() => {
     if (!fields?.length) return;
     const all = fields.flatMap((f) =>
-      f.coordinates.coordinates[0].map(([lng, lat]) => [lat, lng] as LatLngTuple)
+      (f.coordinates?.coordinates[0] ?? []).map(([lng, lat]) => [lat, lng] as LatLngTuple)
     );
     if (all.length) map.fitBounds(all, { padding: [16, 16] });
   }, [fields, map]);

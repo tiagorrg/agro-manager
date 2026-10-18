@@ -16,7 +16,7 @@ interface FieldCardProps {
 }
 
 function FieldCard({ field, isSelected, onClick }: FieldCardProps) {
-  const color = getCropColor(field.currentCrop.name);
+  const color = getCropColor((field.currentCrop?.name ?? "Не засеяно"));
   return (
     <li>
       <button
@@ -33,7 +33,7 @@ function FieldCard({ field, isSelected, onClick }: FieldCardProps) {
           <p className={`text-sm font-semibold truncate ${isSelected ? "text-green-primary" : "text-gray-800"}`}>
             {field.name}
           </p>
-          <p className="text-xs text-gray-500 mt-0.5">{field.currentCrop.name}</p>
+          <p className="text-xs text-gray-500 mt-0.5">{(field.currentCrop?.name ?? "Не засеяно")}</p>
           <p className="text-xs text-gray-400 mt-0.5">{field.area} га</p>
         </div>
         {isSelected && (
@@ -124,7 +124,7 @@ export default function MapSidebar({ fields, loading, error }: Props) {
             Культуры
           </p>
           <ul className="space-y-1">
-            {[...new Map(fields.map((f) => [f.currentCrop.name, f.currentCrop])).values()].map(
+            {[...new Map(fields.map((f) => [f.currentCrop?.name ?? "Не засеяно", f.currentCrop ?? {id:"unplanted",name:"Не засеяно"}])).values()].map(
               (crop) => (
                 <li key={crop.name} className="flex items-center gap-2 text-xs text-gray-600">
                   <span

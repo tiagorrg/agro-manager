@@ -22,7 +22,9 @@ export interface YieldByYear {
 
 export interface DashboardData {
   totalArea: number;
-  areaTrend: number;
+  areaTrend: number | null;
+  seasonHarvest: number;
+  hasSeasonHarvestData: boolean;
   activeFields: number;
   harvestForecast: number;
   harvestTrend: number | null;

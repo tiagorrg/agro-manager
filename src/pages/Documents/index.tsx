@@ -126,16 +126,7 @@ export default function DocumentsPage() {
 
     operations.forEach((operation) => {
       if (operation.field) {
-        uniqueFields.set(operation.field.id, {
-          id: operation.field.id,
-          name: operation.field.name,
-          area: operation.field.area,
-          currentCrop: {
-            id: operation.crop?.id ?? `${operation.field.id}-crop`,
-            name: operation.crop?.name ?? "Не указана",
-          },
-          coordinates: { type: "Polygon", coordinates: [] },
-        });
+        uniqueFields.set(operation.field.id, operation.field);
       }
     });
 

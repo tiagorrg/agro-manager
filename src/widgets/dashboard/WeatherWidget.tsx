@@ -9,7 +9,8 @@ const FORECAST_DAYS = 7;
 
 /** Вычисляет центроид всех координат всех полей */
 function computeCentroid(fields: Field[]): { lat: number; lng: number } {
-  const points = fields.flatMap((f) => f.coordinates.coordinates[0]);
+  const points = fields.flatMap((f) => f.coordinates?.coordinates[0] ?? []);
+  if (!points.length) throw new Error("У полей нет координат");
   const lat = points.reduce((s, [, lat]) => s + lat, 0) / points.length;
   const lng = points.reduce((s, [lng]) => s + lng, 0) / points.length;
   return { lat, lng };

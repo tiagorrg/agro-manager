@@ -33,6 +33,7 @@ export interface CreateDocumentTemplateInput {
 
 export interface GenerateDocumentInput {
   templateId: string;
+  seasonId?: string;
   mode: DocumentGenerationMode;
   operationId?: string;
   date?: string;

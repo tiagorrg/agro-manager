@@ -120,7 +120,7 @@ export default function CalendarDayPanel({ day, operations, canEdit, onStatusCha
   const noTime: CalendarOperation[] = [];
 
   operations.forEach((op) => {
-    const hour = parseHour(op.timeStart);
+    const hour = parseHour(op.timeStart ?? undefined);
     if (hour === -1) {
       noTime.push(op);
     } else {

@@ -39,7 +39,7 @@ function WeatherSection(_: WeatherSectionProps) {
     fetchFields()
       .then((fields) => {
         if (cancelled) return;
-        const points = fields.flatMap((f) => f.coordinates.coordinates[0]);
+        const points = fields.flatMap((f) => f.coordinates?.coordinates[0] ?? []);
         const lat = points.reduce((s, [, y]) => s + y, 0) / points.length;
         const lng = points.reduce((s, [x]) => s + x, 0) / points.length;
         return fetchWeather(lat || DEFAULT_LAT, lng || DEFAULT_LNG, 4);
