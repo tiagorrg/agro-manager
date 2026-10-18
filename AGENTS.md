@@ -31,6 +31,8 @@
 - Frontend: React 19, TypeScript 5, React Router 7, Zustand 5, Tailwind CSS 3, Leaflet
 - Backend: Node.js + Express 5, CommonJS
 - Данные: in-memory файлы в `backend/src/data`
+- PostgreSQL 17: инфраструктура `backend/src/db`, миграции `backend/db/migrations`; предметные данные пока остаются in-memory до последующих этапов миграции.
+- Backend запускается на Node.js 22; `createApp({ db })` не открывает HTTP-порт, подключение доступно обработчикам через `app.locals.db`. `src/index.js` управляет сервером и закрытием pool.
 - Сборка: Create React App
 - Документы: MVP-модуль `/documents` с DOCX-шаблонами, генерацией через `docxtemplater` и хранением файлов в `uploads/templates`
 - Публичная демо-сборка: GitHub Pages через `REACT_APP_DEMO=true`, данные и DOCX-шаблоны работают на frontend без Express API
@@ -38,6 +40,10 @@
 ## Что важно помнить
 
 - `src/shared/lib/useFetch.ts` не перезапускается от изменения `fetcher`; не менять его поведение без прямой задачи.
+- `backend/.env.local` хранит `DATABASE_URL` и отдельный `TEST_DATABASE_URL` и не коммитится. Пример — `backend/.env.example`; локальные БД — `compose.db.yml`.
+- `npm --prefix backend test -- test/NAME.test.js` запускает выбранный backend-тест; без аргументов — весь backend последовательно. Тесты используют настоящую PostgreSQL, helper очищает только `public` БД с суффиксом `_test` после проверки `current_database()`.
+- SQL runner `db:migrate` использует advisory lock, SHA-256 и `public.schema_migrations`; каждая новая миграция выполняется в своей транзакции. Выполненные SQL-файлы не изменять.
+- Транзакции используют один checked-out client. `db.withTransaction(fn, { isolation, retries })` повторяет весь callback только при `40001`/`40P01`, максимум три попытки; callback не должен иметь внешних side effects.
 - `src/shared/demo/` — статический demo-слой для GitHub Pages. Он должен повторять формы ответов Express API и хранить изменяемые данные в `localStorage`.
 - GitHub Pages workflow ставит зависимости через `npm ci --legacy-peer-deps`, потому что CRA `react-scripts@5` имеет peer-конфликт с TypeScript 5.
 - В `src/store/mapStore.ts` `selectedDetail === null` может означать и "ничего не выбрано", и "идёт загрузка"; сначала проверяй `selectedFieldId`.

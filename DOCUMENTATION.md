@@ -1,7 +1,7 @@
 # AgroScope — Документация проекта
 
 > Дипломный проект. Веб-система управления сельскохозяйственными угодьями.
-> Документ актуален по состоянию на **май 2026**.
+> Базовое описание — май 2026; PostgreSQL-инфраструктура и запуск обновлены **18 октября 2026**. Предметная миграция ещё не выполнена.
 
 ---
 
@@ -730,11 +730,14 @@ interface Equipment {
 
 ### 6.1 Точка входа и middleware
 
-**Файл:** `backend/src/index.js`
+**Файлы:** `backend/src/app.js`, `backend/src/index.js`
 
 - **Порт:** `process.env.PORT ?? 3001`
-- **Middleware:** `cors()`, `express.json()`
+- **App factory:** `createApp({ db })` собирает приложение без `listen`, сохраняет переданную БД в `app.locals.db` для обработчиков.
+- **Middleware:** `cors()`, `express.json({ limit: '15mb' })`, общий JSON error handler.
 - **Health check:** `GET /health` → `{ status: 'ok' }`
+- **Database check:** `GET /health/db` выполняет `SELECT 1`; при недоступной БД возвращает 503 `{ ok:false, error:{ code:'DATABASE_UNAVAILABLE', message:'База данных недоступна' } }`.
+- `index.js` создаёт pool и HTTP-сервер. `SIGINT`/`SIGTERM` закрывают сначала HTTP, затем pool.
 
 ```
 Маршруты:
@@ -818,7 +821,7 @@ interface Equipment {
 
 ### 6.4 Слой данных (data)
 
-Все данные хранятся **в памяти** (CommonJS-массивы). База данных не подключена.
+Предметные данные пока хранятся **в памяти** (CommonJS-массивы). На этапе C01 подготовлены PostgreSQL pool, транзакции, SQL runner и тестовый backend; предметные таблицы, перенос данных и SQL-репозитории ещё не реализованы.
 
 #### `data/fields.js` — Поля
 
@@ -1015,11 +1018,74 @@ Query-параметры: `fieldId`. Возвращает обогащённые
 
 ### Бэкенд
 
+Требуются Node.js 22 и PostgreSQL 17. Команды ниже выполняются из корня проекта:
+
 ```bash
-cd agro-manager/backend
-npm start
+npm --prefix backend ci
+cp backend/.env.example backend/.env.local
+docker compose -f compose.db.yml up -d --wait db db-test
+npm --prefix backend run db:migrate
+npm --prefix backend start
 # Сервер запустится на http://localhost:3001
 ```
+
+`backend/.env.local` не коммитится; Node читает его через `--env-file-if-exists`.
+`DATABASE_URL` указывает на `agro_manager`, `TEST_DATABASE_URL` — исключительно на
+отдельную `agro_manager_test`. Compose использует порты 5432/5433 на loopback;
+`DB_PORT` и `TEST_DB_PORT` меняют их, а URL в `.env.local` нужно изменить соответственно.
+`POSTGRES_PASSWORD` задаётся в окружении Compose; учебный пароль из примера
+предназначен только для локального запуска. У `db` постоянный volume, у `db-test`
+непостоянный `tmpfs`. При наличии нативной PostgreSQL 17 можно использовать её,
+создав две отдельные БД и указав соответствующие URL.
+
+Проверено 18.10.2026: нативная PostgreSQL **17.11** на `127.0.0.1:55432`,
+реальные SQL/HTTP-тесты и `docker compose config --quiet`.
+Запуск контейнеров не проверен: Docker Desktop не смог открыть существующий
+`Docker.raw`, принадлежащий root. Права файла не менялись.
+Registry-проверка `docker buildx imagetools inspect postgres:17` без daemon
+вернула PostgreSQL 17.11 и image-index digest
+`sha256:2d2b8998d31037bf721cfdf764d76ba74171b4fab3431b7f72c27c56ddbdf9e3`.
+Compose использует тег `postgres:17`; это зафиксированный результат проверки,
+а не утверждение о запуске именно этого образа.
+
+### Миграции и backend-тесты
+
+`npm --prefix backend run db:migrate` читает SQL из `backend/db/migrations`
+в порядке имён (`001_core.sql`, ...). Пока каталог пуст, runner создаёт только
+`public.schema_migrations(version,checksum,applied_at)`. Каждая новая миграция
+и её запись реестра выполняются в одной транзакции; advisory lock сериализует
+runner. SHA-256 предотвращает повторное выполнение изменённой миграции:
+изменение уже выполненного файла требует новой миграции. SQL-файлы не должны
+содержать собственные `BEGIN`/`COMMIT`.
+
+```bash
+npm --prefix backend test
+npm --prefix backend test -- test/databaseInfrastructure.test.js
+```
+
+Runner исполняет файлы последовательно. Отсутствие тестовой БД даёт ошибку;
+SQL-тесты не пропускаются. Helper `backend/test/helpers/testDatabase.js`
+экспортирует `resetTestDatabase()`, `startTestApp({ db })`, `closeTestDatabase()`.
+Reset проверяет `TEST_DATABASE_URL`, суффикс `_test`, запрет переопределения имени
+БД и фактический `current_database()` до удаления схемы `public`; затем создаёт
+её заново и применяет миграции. Он никогда не использует `DATABASE_URL`.
+HTTP-helper возвращает `{url,close}`; закрытие pool выполняется отдельно в `after`.
+
+`createDatabase(config)` из `backend/src/db/pool.js` возвращает
+`{query,withTransaction,end,pool}`. `pool.connect()` нужен для двух параллельных
+клиентов в тестах и передачи одного client в `migrate(client,migrationDir)`.
+`db.withTransaction(fn,{isolation,retries})` использует один client, гарантирует
+rollback/release и повторяет весь callback только для `40001`/`40P01`.
+`retries` — число повторов после первой попытки, по умолчанию 2; всего максимум
+3 попытки. Допустимы `READ COMMITTED`, `REPEATABLE READ`, `SERIALIZABLE` и
+`REPEATABLE READ READ ONLY`/`SERIALIZABLE READ ONLY`. Предметные записи последующих
+этапов используют `SERIALIZABLE`, согласованные чтения — `REPEATABLE READ READ ONLY`.
+В callback нельзя выполнять внешние побочные действия: при повторе они дублируются.
+
+SQL-ошибки общего middleware: `23505`/`23503` →409, `23514` →422,
+`40001`/`40P01` после повторов →409 `CONCURRENT_CHANGE`, потеря подключения →503,
+непредвиденные ошибки →500 с общим сообщением. Existing success-ответы сохранены;
+предметные старые контроллеры переходят на общую обработку в последующих этапах.
 
 ### Фронтенд
 
