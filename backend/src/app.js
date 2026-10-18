@@ -19,6 +19,7 @@ function createApp({ db }) {
   app.use('/harvests', require('./routes/harvests'));
   app.use('/dashboard', require('./routes/dashboard'));
   app.use('/reports', require('./routes/reports'));
+  app.use('/analytics', require('./routes/analytics'));
   app.use('/recommendations', require('./routes/recommendations'));
   app.use('/documents', require('./routes/documents'));
 

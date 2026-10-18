@@ -1770,3 +1770,92 @@ grossHarvest:number }`. Пустое успешное обновление со�
 В A01 HTTP/queryService и UI ещё не подключены; browser/OLAP-приёмка не заявлена.
 004 применена тестовым helper в guarded `agro_manager_test`; основная БД в этом
 этапе не изменялась, там остаются миграции 001–003 до отдельного migrate.
+
+
+## Аналитическое хранилище: запросы и HTTP (A02)
+
+Сервер предоставляет четыре маршрута без общего envelope успешного ответа:
+
+| Метод и путь | Успех 200 |
+|---|---|
+| GET `/analytics/status` | `RefreshResult` либо JSON `null` |
+| POST `/analytics/refresh` | `RefreshResult` после COMMIT; тело отсутствует либо `{}`; query-параметров нет |
+| GET `/analytics/cube` | `{ snapshot: RefreshResult \| null, rows: CubeRow[] }` |
+| GET `/analytics/facts` | `{ snapshot: RefreshResult \| null, facts: HarvestFactDto[] }` |
+
+`RefreshResult = { id: string, completedAt: string, factsCount: number,
+grossHarvest: number }`: UUID обновления, ISO timestamp завершения, число всех
+фактов и общая масса снимка в тоннах. Metadata всегда описывают весь снимок;
+фильтры ограничивают только rows/facts. GET не запускает обновление автоматически.
+
+Cube принимает необязательную единственную строку `groupBy` с именами через
+запятую: `field,crop,season,date,month`. Допустимо любое подмножество без повторов,
+порядок задаёт порядок измерений. Без groupBy возвращается итог хозяйства одной
+строкой, если факты существуют. `groupBy=` — ошибка, для итогов параметр опускается.
+CubeRow имеет `grossHarvest:number` (т), `harvestedArea:number` (га),
+`yield:number|null` (ц/га), а также только ключи выбранных группировок:
+
+| Группировка | Поля CubeRow |
+|---|---|
+| field | `fieldId:string`, `fieldName:string` |
+| crop | `cropId:string`, `cropName:string` |
+| season | `seasonId:string`, `seasonName:string` |
+| date | `date:string` — YYYY-MM-DD |
+| month | `month:string` — YYYY-MM, разные годы не объединяются |
+
+Урожайность — `SUM(gross_t)*10/NULLIF(SUM(harvested_area),0)` в PostgreSQL,
+без среднего отдельных урожайностей и без размножения площади/плана посева.
+Масса0 при положительной убранной площади даёт yield0. Пустая выборка даёт
+rows=[], включая итог без groupBy; строки с искусственными нулями или null-yield
+не добавляются. Null в типе yield сохраняет семантику отсутствующего знаменателя;
+текущая схема требует положительную площадь каждого факта.
+
+Оба маршрута принимают только `fieldId`, `cropId`, `seasonId`, `dateFrom`, `dateTo`.
+ID — непустая строка без внешних пробелов/управляющих символов; исходный ID не
+нормализуется. Даты — реальные YYYY-MM-DD, от 0001 до 9999, границы включительно;
+dateFrom <= dateTo. Отсутствующий фильтр опускается целиком. Каждый параметр
+передаётся один раз, массивы/объекты/пустые строки и неизвестные имена запрещены.
+Сезон фильтруется по ID dim_seasons, независимо от года harvest_date.
+
+`HarvestFactDto = { id, plantingId, fieldId, fieldName, cropId, cropName, cropCode,
+seasonId, seasonName, date, grossHarvest, harvestedArea }`. Первые десять полей —
+строки source IDs/названия на момент refresh, date — YYYY-MM-DD, два показателя —
+number (т/га). id — исходный harvest_id; plantingId — только контекст.
+План, площадь посева и отдельная плановая урожайность не входят в факт.
+Facts сортируются date ASC/id ASC; cube — по значениям измерений в порядке groupBy
+(ID у field/crop/season, календарная строка у date/month). Названия не служат ключами.
+
+Для A03 рекомендуется `URLSearchParams`: `params.set('groupBy', groups.join(','))`
+только при groups.length>0; выбранные фильтры — отдельные `set(key,value)`.
+Например `/analytics/cube?groupBy=season%2Ccrop&seasonId=winter&dateFrom=2025-09-01`.
+Не вставлять ID вручную в URL: URLSearchParams корректно кодирует `&`, `+`, кавычки
+и Unicode. Перестановка season,crop ↔ crop,season даёт те же клетки.
+
+Все SQL чтения status, cube и facts выполняются в REPEATABLE READ READ ONLY;
+metadata, проверки существования IDs и строки одного ответа видят один снимок.
+Присоединяются только измерения analytics, live core не читается. После правки core
+ответы и completedAt намеренно остаются прежними до явного POST refresh.
+До первого refresh snapshot=null и пустые строки; после успешного пустого refresh
+snapshot задан, factsCount/grossHarvest=0, строки по-прежнему пусты.
+
+Ошибки имеют существующий формат `{ok:false,error:{code,message,details?}}`:
+
+| HTTP | code | Условие |
+|---|---|---|
+| 400 | INVALID_REQUEST | Неизвестный/повторный/пустой параметр, неверная группировка, тип или календарная дата/интервал; status/refresh с параметрами; непустое тело refresh |
+| 404 | NOT_FOUND | Явный fieldId/cropId/seasonId отсутствует в соответствующем каталоге непустого снимка (factsCount>0) |
+| 409 | ANALYTICS_REFRESH_RUNNING | Другой refresh удерживает advisory transaction lock |
+| 503 | DATABASE_UNAVAILABLE | Ошибка подключения к БД; внутренние сведения не возвращаются |
+
+Существующий dimension ID без фактов/с несовместимым срезом возвращает 200 и [].
+В неинициализированном или completed empty snapshot любой корректный ID также
+возвращает пустые строки. Ошибка404 относится к каталогу снимка, даже если core
+уже изменился. A03 получает snapshot/status и факты с хранимыми подписями; отдельного
+endpoint каталога измерений A02 не добавляет. Справочники интерфейса следующего
+этапа должны учитывать эту границу и не подменять snapshot labels живыми core labels.
+
+Проверено A02 на native PostgreSQL17.11 в guarded agro_manager_test: focused15/15,
+включая настоящие concurrent refresh/read gates и HTTP400/404/409. Полный backend
+прогон после реализации: 161/161 PASS, без failed/skipped/cancelled. Для HTTP503
+использована детерминированная ошибка драйвера без подключения к другой БД.
+Основная БД/refresh, UI, browser OLAP и общая приёмка F02 этим не подтверждаются.
