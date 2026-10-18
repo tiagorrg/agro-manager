@@ -28,6 +28,7 @@ import SeasonForm from "./SeasonForm";
 import CropForm from "./CropForm";
 import EquipmentForm from "./EquipmentForm";
 import OperationsTable from "./OperationsTable";
+import CalendarDayPanel from "./CalendarDayPanel";
 import FieldHeader from "./FieldHeader";
 import type { FieldDetail, Field } from "../entities/field/types";
 import type { Operation } from "../entities/operation/types";
@@ -386,4 +387,64 @@ test("guest cannot submit production or reference forms", () => {
     screen.queryByRole("button", { name: /Сохранить|Создать/ }),
   ).not.toBeInTheDocument();
   expect(screen.getAllByText("Доступно только чтение").length).toBe(2);
+});
+
+
+async function operationWithBothDates() {
+  const field = await demoRequest<FieldDetail>("/fields/field1?seasonId=demo-season-2026");
+  return operationsApi.updateOperation(field.operations[0].id, {
+    calendarStatus: "В процессе", plannedDate: "2026-07-01", plannedTimeStart: "09:00", plannedTimeEnd: "10:00",
+    actualDate: "2026-07-02", actualTimeStart: "11:00", actualTimeEnd: "12:00",
+  });
+}
+test("in-progress editor shows both sets, preserves unchanged actual and supports edits and null clearing", async () => {
+  const operation = await operationWithBothDates();
+  const saved = jest.fn();
+  show(<OperationEditForm operation={operation} onSave={saved} onClose={cancel} />);
+  await waitFor(() => expect(screen.getByRole("button", { name: "Сохранить" })).toBeEnabled());
+  expect(screen.getByLabelText("Плановая дата")).toHaveValue("2026-07-01");
+  expect(screen.getByLabelText("Плановое начало")).toHaveValue("09:00");
+  expect(screen.getByLabelText("Плановый конец")).toHaveValue("10:00");
+  expect(screen.getByLabelText("Фактическая дата")).toHaveValue("2026-07-02");
+  expect(screen.getByLabelText("Фактическое начало")).toHaveValue("11:00");
+  expect(screen.getByLabelText("Фактический конец")).toHaveValue("12:00");
+  submit();
+  await waitFor(() => expect(saved).toHaveBeenCalledTimes(1));
+  expect(saved.mock.calls[0][0]).toMatchObject({ actualDate: "2026-07-02", actualTimeStart: "11:00", actualTimeEnd: "12:00" });
+  fill("Фактическая дата", "2026-07-03"); fill("Фактическое начало", "13:00"); fill("Фактический конец", "14:00");
+  submit();
+  await waitFor(() => expect(saved).toHaveBeenCalledTimes(2));
+  expect(saved.mock.calls[1][0]).toMatchObject({ actualDate: "2026-07-03", actualTimeStart: "13:00", actualTimeEnd: "14:00", date: "2026-07-03" });
+  fill("Фактическая дата", ""); fill("Фактическое начало", ""); fill("Фактический конец", "");
+  submit();
+  await waitFor(() => expect(saved).toHaveBeenCalledTimes(3));
+  expect(saved.mock.calls[2][0]).toMatchObject({ actualDate: null, actualTimeStart: null, actualTimeEnd: null, date: "2026-07-01", timeStart: "09:00", timeEnd: "10:00" });
+});
+test("completed editor requires actual date and rejects clearing through the submit boundary", async () => {
+  const started = await operationWithBothDates();
+  const operation = await operationsApi.patchOperationStatus(started.id, "Выполнено");
+  const saved = jest.fn();
+  show(<OperationEditForm operation={operation} onSave={saved} onClose={cancel} />);
+  await waitFor(() => expect(screen.getByRole("button", { name: "Сохранить" })).toBeEnabled());
+  fill("Фактическая дата", "");
+  expect(screen.getByLabelText("Фактическая дата")).toBeRequired();
+  fireEvent.submit(screen.getByTestId("operation-form"));
+  expect(await screen.findByTestId("error-message")).not.toBeEmptyDOMElement();
+  expect(saved).not.toHaveBeenCalled();
+});
+test.each(["Запланировано", "В процессе", "Выполнено"] as const)("guest sees full plan/actual in journal and calendar for %s", async (calendarStatus) => {
+  const operation = { ...await operationWithBothDates(), calendarStatus };
+  sessionStorage.setItem("agro_user", JSON.stringify({ login: "guest", name: "Гость", role: "guest" }));
+  for (const view of [<OperationsTable operations={[operation]} />, <CalendarDayPanel day={new Date(2026,6,2)} operations={[operation]} canEdit={false} onClose={cancel} />]) {
+    show(view);
+    expect(screen.getByText(/План:.*2026-07-01.*09:00.*10:00/)).toBeInTheDocument();
+    expect(screen.getByText(/Факт:.*2026-07-02.*11:00.*12:00/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Редактировать|Удалить|Перенести|Начать|Завершить/ })).not.toBeInTheDocument();
+    cleanup();
+  }
+});
+test("read-only plan/actual uses explicit absences without borrowing planned times", async () => {
+  const operation = { ...await operationWithBothDates(), actualDate: null, actualTimeStart: null, actualTimeEnd: null };
+  show(<OperationsTable operations={[operation]} />);
+  expect(screen.getByText(/Факт: дата не указана.*начало не указано.*конец не указан/)).toBeInTheDocument();
 });

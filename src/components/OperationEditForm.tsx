@@ -73,8 +73,8 @@ export default function OperationEditForm({
         if (start || operation) input.plannedTimeStart = start || null;
         if (end || operation) input.plannedTimeEnd = end || null;
         if (equipmentIds.length || operation) input.equipmentIds = equipmentIds;
-        if (operation?.calendarStatus === "Выполнено") {
-          input.actualDate = actualDate;
+        if (operation || actualDate || actualStart || actualEnd) {
+          input.actualDate = actualDate || null;
           input.actualTimeStart = actualStart || null;
           input.actualTimeEnd = actualEnd || null;
         }
@@ -151,29 +151,27 @@ export default function OperationEditForm({
           onChange={(e) => setEnd(e.target.value)}
         />
       </div>
-      {operation?.calendarStatus === "Выполнено" && (
-        <>
-          <FormInput
-            label="Фактическая дата"
-            type="date"
-            required
-            value={actualDate}
-            onChange={(e) => setActualDate(e.target.value)}
-          />
-          <FormInput
-            label="Фактическое начало"
-            type="time"
-            value={actualStart}
-            onChange={(e) => setActualStart(e.target.value)}
-          />
-          <FormInput
-            label="Фактический конец"
-            type="time"
-            value={actualEnd}
-            onChange={(e) => setActualEnd(e.target.value)}
-          />
-        </>
-      )}
+      <FormInput
+        label="Фактическая дата"
+        type="date"
+        required={operation?.calendarStatus === "Выполнено"}
+        value={actualDate}
+        onChange={(e) => setActualDate(e.target.value)}
+      />
+      <div className="grid grid-cols-2 gap-2">
+        <FormInput
+          label="Фактическое начало"
+          type="time"
+          value={actualStart}
+          onChange={(e) => setActualStart(e.target.value)}
+        />
+        <FormInput
+          label="Фактический конец"
+          type="time"
+          value={actualEnd}
+          onChange={(e) => setActualEnd(e.target.value)}
+        />
+      </div>
       <fieldset className="grid gap-1">
         <legend className="text-sm mb-1">Техника (можно несколько)</legend>
         {equipment?.map((item) => (

@@ -1,6 +1,7 @@
 import type { CalendarOperation, CalendarStatus } from "../shared/api/operations";
 import type { OperationType } from "../entities/operation/types";
 import OperationActions from "./OperationActions";
+import OperationSchedule from "./OperationSchedule";
 
 const TYPE_STYLES: Record<OperationType, { bg: string; text: string; border: string }> = {
   "Посев":              { bg: "bg-green-50",  text: "text-green-700",  border: "border-green-200" },
@@ -60,6 +61,7 @@ function OperationCard({ op, canEdit }: OperationCardProps) {
         </span>
       </div>
 
+      <OperationSchedule operation={op} />
       <p className="text-xs">Техника: {op.equipmentList.map(item=>`${item.name} · ${item.model}`).join("; ") || "Не назначена"}</p>
       {canEdit && <OperationActions operation={op}/>}
     </div>

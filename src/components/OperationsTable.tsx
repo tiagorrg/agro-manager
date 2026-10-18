@@ -1,5 +1,6 @@
 import type { Operation } from "../entities/operation/types";
 import OperationActions from "./OperationActions";
+import OperationSchedule from "./OperationSchedule";
 export default function OperationsTable({
   operations,
 }: {
@@ -27,13 +28,7 @@ export default function OperationsTable({
               </span>
               <span>{op.calendarStatus}</span>
             </div>
-            <p>
-              План: {op.plannedDate}
-              {op.plannedTimeStart
-                ? ` · ${op.plannedTimeStart}–${op.plannedTimeEnd ?? "—"}`
-                : ""}
-              {op.actualDate ? ` · Факт: ${op.actualDate}` : ""}
-            </p>
+            <OperationSchedule operation={op} />
             <p>
               Техника:{" "}
               {op.equipmentList
