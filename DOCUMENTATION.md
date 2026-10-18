@@ -1,7 +1,7 @@
 # AgroScope — Документация проекта
 
 > Дипломный проект. Веб-система управления сельскохозяйственными угодьями.
-> Базовое описание — май 2026; PostgreSQL-инфраструктура и запуск обновлены **18 октября 2026**. Схема `core` и учебный seed выполнены на C02, SQL-правила и аудит — на C03; C04 подключает SQL CRUD справочников, полей и посевов; остальные HTTP-модули остаются на прежнем источнике до следующих этапов.
+> Базовое описание — май 2026; PostgreSQL-инфраструктура и запуск обновлены **18 октября 2026**. Схема `core` и учебный seed выполнены на C02, SQL-правила и аудит — на C03; C04 подключает SQL CRUD справочников, полей и посевов; C05 — операции, назначения техники и сборы урожая. Dashboard/reports/recommendations и источник данных документов остаются на прежнем источнике до C06.
 
 ---
 
@@ -766,7 +766,10 @@ interface Equipment {
 | `routes/operationTypes.js` | GET | `/operation-types` | фиксированные `{code,name}` |
 | `routes/operations.js` | GET | `/operations` | `operationsController.getAll` |
 | `routes/operations.js` | GET | `/operations/:id` | `operationsController.getById` |
-| `routes/harvests.js` | GET | `/harvests` | `harvestsController.getAll` |
+| `routes/operations.js` | POST / PUT / DELETE | `/operations`, `/operations/:id` | `create/update/remove` |
+| `routes/operations.js` | PATCH | `/operations/:id/reschedule`, `/operations/:id/status` | `reschedule/patchStatus` |
+| `routes/harvests.js` | GET | `/harvests`, `/harvests/:id` | `getAll/getById` |
+| `routes/harvests.js` | POST / PUT / DELETE | `/harvests`, `/harvests/:id` | `create/update/remove` |
 | `routes/dashboard.js` | GET | `/dashboard` | `dashboardController.getSummary` |
 
 ---
@@ -792,8 +795,8 @@ REPEATABLE READ READ ONLY snapshot. Операционные DTO сохраня�
 POST создаёт новый строковый UUID; PUT остаётся partial patch.
 Отсутствующая запись — стандартный JSON 404 `NOT_FOUND`.
 
-`operationsPresenter`/`harvestsPresenter` пока используются только карточкой поля;
-standalone endpoints этих сущностей переводятся отдельным этапом.
+`operationsPresenter`/`harvestsPresenter` используются карточкой поля и standalone
+SQL endpoints операций/сборов: обе выборки возвращают одну каноническую проекцию.
 
 ---
 
@@ -804,7 +807,11 @@ standalone endpoints этих сущностей переводятся отде
 - `?type=Посев` — фильтр по типу
 - `?status=Факт` — фильтр по статусу
 
-Каждая операция обогащается объектами `field`, `crop`, `equipment` по ID.
+Контроллер вызывает `createOperationsService({db})`; данные и связанные
+`field`, `crop`, `equipmentList` выбираются из PostgreSQL. Дополнительные фильтры:
+`seasonId`, `plantingId`, `calendarStatus`; сезон по умолчанию — максимум dateEnd/id ASC.
+`create/update/remove` и существующие PATCH используют SQL-сервис; операция и
+замена назначений выполняются одним SERIALIZABLE client с rollback/retry.
 
 **getById** — возвращает обогащённую операцию или `404`.
 
@@ -812,7 +819,11 @@ standalone endpoints этих сущностей переводятся отде
 
 #### `harvestsController.js`
 
-**getAll** — поддерживает `?fieldId=X`. Каждый урожай обогащается полем и культурой.
+Контроллер вызывает `createHarvestsService({db})`. **getAll** принимает
+`seasonId`, `fieldId`, `plantingId`; **getById** возвращает SQL DTO или 404.
+POST вызывает `core.register_harvest` и перечитывает результат на том же client;
+PUT — частичный, смена plantingId запрещена с 422; DELETE сохраняет SQL-правила C03.
+Масса хранится в тоннах, урожайность вычисляется как `gross_t × 10 / harvested_area`.
 
 ---
 
@@ -837,7 +848,7 @@ standalone endpoints этих сущностей переводятся отде
 
 ### 6.4 Слой данных (data)
 
-C01 подготовил pool, транзакции и SQL runner; C02 — десять таблиц `core` и seed; C03 — межтабличные правила и аудит; C04 — SQL CRUD полей/культур/сезонов/посевов/техники. Standalone `/operations`, `/harvests`, dashboard/reports/recommendations и источник данных документов пока читают **in-memory** CommonJS-массивы. Полная миграция приложения ещё не завершена. Массивы сохраняются как источник seed; отдельный frontend demo-набор в этот перенос не входит.
+C01 подготовил pool, транзакции и SQL runner; C02 — десять таблиц `core` и seed; C03 — межтабличные правила и аудит; C04 — SQL CRUD полей/культур/сезонов/посевов/техники; C05 — SQL CRUD операций, назначений техники и сборов. Dashboard/reports/recommendations и источник данных документов пока читают **in-memory** CommonJS-массивы. Полная миграция приложения ещё не завершена. Массивы сохраняются как источник seed; отдельный frontend demo-набор в этот перенос не входит.
 
 #### `data/fields.js` — Поля
 
@@ -939,11 +950,39 @@ SQL защищает историю/площади/диапазон сезона
 принимает decimal-строки и явный ID без float roundtrip; HTTP отдельно создаёт UUID
 и DTO внутри той же SERIALIZABLE транзакции. XML-методы не открывают свою транзакцию.
 
-### GET /operations
-Query-параметры: `fieldId`, `type`, `status`. Возвращает обогащённые операции.
+### CRUD `/operations` (C05)
 
-### GET /harvests
-Query-параметры: `fieldId`. Возвращает обогащённые урожаи.
+GET list/detail, POST 201, partial PUT и DELETE; PATCH `/:id/reschedule` принимает
+`{date,timeStart?,timeEnd?}` и меняет только план; PATCH `/:id/status` принимает
+`{calendarStatus,actualDate?,actualTimeStart?,actualTimeEnd?}`. Завершение без
+фактической даты даёт 422. Списки фильтруются по `seasonId`, `fieldId`, `plantingId`,
+`type`, `status`, `calendarStatus`; отсутствующий явный seasonId даёт 404.
+
+Новый POST: `{plantingId,type,plannedDate,plannedTimeStart?,plannedTimeEnd?,calendarStatus?,actualDate?,actualTimeStart?,actualTimeEnd?,equipmentIds?,description?}`.
+Legacy `{fieldId,cropId?,type,date,timeStart?,timeEnd?}` разрешён только для
+совпадающего посева сезона по умолчанию; несовпадение даёт 422. Тип ограничен
+четырьмя кодами, неизвестный тип/ключ/дубли equipmentIds — 400.
+
+DTO хранит оба набора дат/времени. Совместимые `date/timeStart/timeEnd` показывают
+целиком фактический набор для начатой/выполненной работы с actualDate, иначе план.
+`status` вычисляется из calendarStatus; «Факт» не означает завершение. Полные
+`equipmentIds/equipmentList` отсортированы по ID; scalar `equipmentId/equipment`
+заполнены только при одном назначении, иначе null. SQL-аудит переживает DELETE.
+
+### CRUD `/harvests` (C05)
+
+GET list/detail, POST 201, partial PUT, DELETE. Фильтры списка: `seasonId`,
+`fieldId`, `plantingId`; выбор сезона такой же, как у операций. POST принимает
+`{plantingId,date,grossHarvest,harvestedArea,grainQuality?}`. DTO содержит посев,
+сезон, поле, культуру и вычисленную `yield`; публичные числа — конечные number.
+Смена plantingId существующей записи запрещена с 422, включая отсутствующий ID.
+Пропущенные атрибуты PUT сохраняются, явный null очищает grainQuality.
+
+Обе фабрики сервисов предоставляют `createInTransaction(client,inputWithId)` и
+`getStoredInTransaction(client,id)` для последующего XML: caller ID и client,
+без вложенной транзакции; физические camelCase данные, точные decimal-строки сбора
+и ISO DATE. Недоступная БД даёт 503, перехода на массивы нет. C06 consumers пока
+читают прежний источник, frontend/demo к сезонному CRUD на этом этапе не переводились.
 
 ### GET /dashboard
 Возвращает агрегированные метрики для дашборда:
