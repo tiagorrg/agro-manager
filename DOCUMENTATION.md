@@ -1020,7 +1020,7 @@ SQL защищает историю/площади/диапазон сезона
 
 Документы сохраняют собственный существующий success/error-envelope.
 
-Внутренний XML-контракт сервисов (сам XML ещё не реализован):
+Внутренний XML-контракт core-сервисов (X01 реализует формат ниже; транзакционный обмен X02 ещё не подключён):
 `createInTransaction(client,inputWithId)`/`getStoredInTransaction(client,id)`
 возвращают camelCase physical stored-record без enriched DTO; NUMERIC остаётся
 точной строкой PostgreSQL с четырьмя знаками, DATE — `YYYY-MM-DD`. Внутренний create
@@ -1577,3 +1577,69 @@ node --test scripts/startPostgresqlE2e.test.js
 
 Production index shutdown относится к отдельному F02; эти изменения касаются
 только E2E supervisor и не означают исправление production lifecycle.
+
+
+### XML v1: формат и чистая проверка (X01)
+
+Реализованы `backend/src/services/xml/xmlFormat.js`, `xmlValidation.js` и
+`v1.schema.json`; прямые backend-зависимости — `saxes@5.0.1`, `ajv@8.20.0`.
+`parseExchangeXml(xml: string)` и `serializeExchangeXml(dataset)` возвращают
+ExchangeDataset и XML соответственно; `validateExchangeDataset(dataset)`
+возвращает массив ImportIssue без запросов к БД или сети. Эти модули ещё не
+подключены к HTTP или UI, экспорт из БД и запись в БД относятся к X02.
+
+Корень: `<agro-data version="1" areaUnit="ha" massUnit="t" yieldUnit="c/ha">`.
+Обязательные коллекции / элементы:
+
+| Коллекция | Элемент | Атрибуты-идентификаторы |
+|---|---|---|
+| fields | field | id |
+| crops | crop | id |
+| seasons | season | id |
+| plantings | planting | id, fieldId, seasonId, cropId |
+| operationTypes | operationType | code |
+| equipment | equipmentItem | id |
+| operations | operation | id, plantingId |
+| operationEquipment | assignment | operationId, equipmentId |
+| harvests | harvest | id, plantingId |
+
+Пустые коллекции разрешены. Остальные свойства stored-record представлены
+дочерними элементами; nullable — `<grainQuality null="true"/>` и аналогично.
+`coordinates` — экранированный JSON Polygon с проверкой формы, диапазонов и
+замыкания колец. NUMERIC area/harvestedArea/massTonnes — точные decimal-строки
+numeric(16,4), plannedYield — numeric(12,4), все с четырьмя знаками; положительные
+площади и суммы проверяются через BigInt. VegetationPeriod — положительный int32.
+DATE — реальная дата YYYY-MM-DD, TIME — полное HH:mm:ss, null сохраняется явно.
+Даты сезона могут пересекать год; работы и сборы проверяются по явному сезону.
+
+`operationTypes` содержит `{code,name}`: code — реальный PK из четырёх кодов core,
+name — хранимый текст. Сравнение изменённого имени с БД и конфликт 409 — X02.
+Операции содержат physical camelCase поля, без equipmentIds, enriched field/crop,
+seasonId, status или совместимой date; техника — отдельные пары assignment.
+В X02 `harvest.massTonnes` нужно сопоставить с stored `grossHarvest`, а пары техники
+— с параметром equipmentIds core-service; числовые строки не переводить в Number.
+
+Вход ограничен 15 MiB UTF-8 до парсинга, глубиной 32 и суммой 100000 записей во время
+парсинга. Размер выходного XML тоже ограничен 15 MiB. SAX event stack применяет
+whitelist и отклоняет неизвестные атрибуты/элементы, повторные элементы/коллекции;
+Ajv проверяет shape/types без coercion. DTD отклоняется событием doctype,
+неизвестные сущности запрещены; внешние загрузчики отсутствуют. XML 1.0/UTF-8 —
+единственная поддерживаемая декларация. Декодирование HTTP-байтов с fatal UTF-8
+проверкой и лимитом тела добавит X02; X01 принимает уже декодированную строку.
+
+Ошибки выбрасываются с status/code/details: синтаксис, DTD, неизвестная entity →
+400 INVALID_XML; превышение лимита → 400 XML_LIMIT_EXCEEDED; семантика набора →
+422 INVALID_XML_DATASET. Details — ImportIssue[] `{collection,index,id?,code,message}`;
+index=-1 и collection=`$dataset` используются для ошибок уровня набора,
+index — индекс записи с нуля. Число предметных диагностик ограничено 100.
+Проверяются дубли ID/идентичности assignment, локальные площади/даты, пары времени и
+фактическая дата завершения. Отсутствующие в файле FK допустимы: X02 проверит
+объединённые file+DB ссылки, конфликты и суммы в одной SERIALIZABLE транзакции.
+Коллизии business keys (name/code/cadastralNumber/regNumber/fieldId+seasonId)
+отложены до X02, где классифицируются как 409, в том числе внутри одного файла.
+
+Проверка формата: `npm --prefix backend test -- test/xmlFormat.test.js`.
+Fixture `backend/test/fixtures/xml/valid-v1.xml` содержит озимый сезон, кириллицу,
+XML-метасимволы, nullable качество и две единицы техники. Тест с локальным HTTP
+listener подтверждает 0 запросов для внешнего DTD; отдельный процесс запрещает
+загрузку DB/network клиентов при реальном parse/serialize.

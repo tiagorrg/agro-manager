@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<agro-data version="1" areaUnit="ha" massUnit="t" yieldUnit="c/ha">
+  <fields><field id="f&amp;&quot;1"><name>Поле &lt;Север&gt;</name><area>100.0000</area><cadastralNumber null="true"/><coordinates>{"type":"Polygon","coordinates":[[[30,50],[31,50],[31,51],[30,50]]]}</coordinates></field></fields>
+  <crops><crop id="c1"><name>Пшеница &amp; &quot;озимая&quot;</name><code>WHEAT</code><vegetationPeriod>300</vegetationPeriod><plannedYield>45.0000</plannedYield></crop></crops>
+  <seasons><season id="s1"><name>Озимый 2025/2026</name><dateStart>2025-09-01</dateStart><dateEnd>2026-08-31</dateEnd></season></seasons>
+  <plantings><planting id="p1" fieldId="f&amp;&quot;1" seasonId="s1" cropId="c1"><area>90.0000</area><plannedYield null="true"/></planting></plantings>
+  <operationTypes>
+    <operationType code="Посев"><name>Посев</name></operationType>
+    <operationType code="Обработка"><name>Обработка</name></operationType>
+    <operationType code="Уборка"><name>Уборка</name></operationType>
+    <operationType code="ВнесениеУдобрений"><name>Внесение удобрений</name></operationType>
+  </operationTypes>
+  <equipment>
+    <equipmentItem id="e1"><name>Трактор</name><type>Трактор</type><model>МТЗ</model><regNumber null="true"/></equipmentItem>
+    <equipmentItem id="e2"><name>Сеялка</name><type>Прицеп</type><model>СЗ</model><regNumber>А123</regNumber></equipmentItem>
+  </equipment>
+  <operations><operation id="o1" plantingId="p1"><type>Посев</type><plannedDate>2025-09-20</plannedDate><plannedTimeStart>09:00:00</plannedTimeStart><plannedTimeEnd>17:00:00</plannedTimeEnd><calendarStatus>Выполнено</calendarStatus><actualDate>2025-09-21</actualDate><actualTimeStart null="true"/><actualTimeEnd null="true"/><description>План &amp; факт &lt;100%&gt;</description></operation></operations>
+  <operationEquipment><assignment operationId="o1" equipmentId="e1"/><assignment operationId="o1" equipmentId="e2"/></operationEquipment>
+  <harvests><harvest id="h1" plantingId="p1"><date>2026-08-15</date><massTonnes>400.0000</massTonnes><harvestedArea>90.0000</harvestedArea><grainQuality null="true"/></harvest></harvests>
+</agro-data>

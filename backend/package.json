@@ -14,8 +14,10 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "ajv": "8.20.0",
     "cors": "^2.8.6",
     "express": "^5.2.1",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "saxes": "5.0.1"
   }
 }
