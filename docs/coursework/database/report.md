@@ -1,6 +1,6 @@
 # Серверная база данных Agro Manager: отчёт о выполнении
 
-Дата среза: 18 октября 2026 года. Текущий этап: C02 — предметная схема и перенос учебных данных.
+Дата среза: 18 октября 2026 года. Текущий этап: C04 — SQL CRUD справочников, полей и посевов; полная миграция приложения ещё не завершена.
 
 ## Введение и границы работы
 
@@ -304,9 +304,93 @@ SERIALIZABLE app retry; гонки сбора и уменьшения посев
 `trigger-datachanges.html`, `ddl-constraints.html`. Онлайн Context7/прокси ранее
 были недоступны; онлайн-проверка документации не заявляется.
 
+## C04: SQL-репозитории и HTTP CRUD, 18.10.2026
+
+Реализованы PostgreSQL-backed `/fields`, `/crops`, `/seasons`, `/plantings`,
+`/equipment`: GET list/detail, POST 201, partial PUT 200, DELETE 200
+`{deleted:true}`. Новые записи получают строковый UUID; исходные legacy IDs
+сохранены. `/fields/catalog` — физический справочник без сезонной проекции,
+зарегистрированный до `/:id`. `/operation-types` возвращает четыре фиксированных
+кода и имени; записи/удаления через HTTP нет.
+
+Контроллеры только связывают HTTP и сервис. Фабрики `createFieldsService`,
+`createCropsService`, `createSeasonsService`, `createPlantingsService`,
+`createEquipmentService` получают `{db}`. Параметризованные репозитории принимают
+один checked-out client первым аргументом. Запись и её DTO выполняются в одном
+SERIALIZABLE callback; полный callback повторяется только для 40001/40P01,
+максимум три попытки. Ограничения C02/C03 остаются в SQL, triggers не отключаются.
+
+`resolveReadSeason` без ID выбирает максимум dateEnd, при равенстве id ASC;
+явный отсутствующий ID даёт 404. Нет сезонов — пустые сезонные списки. Выбранный
+сезон определяет посев и текущую культуру; без посева `currentCrop:null`,
+`planting:null`. Физическое поле остаётся доступно по detail и catalog.
+Карточка поля сохраняет operations/harvests из SQL только выбранного посева,
+в одном REPEATABLE READ READ ONLY snapshot. Read-presenters операций и сборов
+подготовлены для повторного использования, но standalone endpoints ещё не перенесены.
+
+PUT поля остаётся partial. PUT посева изменяет area/plannedYield/cropId;
+неизменные fieldId/seasonId можно повторить, смена запрещена. Несовместимое
+уменьшение площади/сезона или смена культуры с историей отклоняются SQL-правилами;
+операции не передвигаются каскадом. UNIQUE/FK не обходятся сервисами.
+
+NUMERIC в HTTP DTO преобразуется явно в конечный number; DATE сохраняет
+`YYYY-MM-DD`. Глобальные NUMERIC/DATE parsers не изменялись. UTF-8 имени,
+кадастрового номера и Polygon GeoJSON проверены HTTP roundtrip.
+Внутренние `createInTransaction(client,inputWithId)` и
+`getStoredInTransaction(client,id)` возвращают camelCase physical stored-record:
+NUMERIC — точная pg-строка с четырьмя знаками, DATE — ISO; без enriched projection.
+Внутренний create принимает decimal-строки и явный ID, не открывает транзакцию.
+Проверено точное значение `999999999999.9999` без float roundtrip и общий rollback
+всех пяти сущностей в XML-подобном caller transaction. Сам XML не реализовывался.
+
+Ошибки новых HTTP: `{ok:false,error:{code,message,details?}}`.
+Неверный DTO/JSON/фильтр — 400 INVALID_REQUEST; отсутствующая запись — 404
+NOT_FOUND; 23505/23503 — 409 CONFLICT; 23514/предметное правило — 422
+VALIDATION_ERROR; исчерпанные 40001/40P01 — 409 CONCURRENT_CHANGE; недоступная БД —
+503 DATABASE_UNAVAILABLE; неизвестная ошибка — 500 INTERNAL_SERVER_ERROR без
+внутреннего сообщения. Прежние успешные JSON не обёрнуты в новый envelope;
+`/documents` сохраняет существующий контракт.
+
+### Фактически выполненные проверки C04
+
+Первый TDD RED:
+`PATH=/opt/homebrew/opt/node@22/bin:$PATH npm --prefix backend test -- test/referenceDataApi.test.js test/plantingsApi.test.js`
+— **0 PASS / 14 FAIL**. Новые маршруты возвращали 404 вместо 201; legacy fields
+возвращал 10 строк массива вместо 2 строк тестовой БД. Первый GREEN — 14/14.
+
+При self-review добавлен RED для DTO поля вне write callback: 12 PASS / 1 FAIL,
+ожидался выбранный seasonId вместо null. DTO перенесён внутрь той же SERIALIZABLE
+транзакции. После уточнения обменного stored-контракта RED — 12 PASS / 2 FAIL
+(строковый decimal не принимался, resolver возвращал snake_case даты). Исправлены
+точные stored-record и camelCase Season. Дополнительный DTO RED — 15 PASS / 1 FAIL:
+неизвестный ключ constructor принимался. Валидация ограничена собственными ключами
+схемы; некорректные даты, включая год 0000, отклоняются как 400.
+
+Итоговый focused C04 — **20/20 PASS**. C04+C01–C03:
+`PATH=/opt/homebrew/opt/node@22/bin:$PATH npm --prefix backend test -- test/referenceDataApi.test.js test/plantingsApi.test.js test/databaseInfrastructure.test.js test/coreModel.test.js test/legacySeed.test.js test/coreRules.test.js test/operationAudit.test.js`
+— **66/66 PASS**. Финальный полный backend запуск выполнен один раз:
+`PATH=/opt/homebrew/opt/node@22/bin:$PATH npm --prefix backend test`
+— **68/68 PASS**, 0 FAIL, 0 SKIP, без диагностического шума.
+
+В dedicated `_test` настоящие PostgreSQL fault-triggers поочерёдно выдавали
+40001 и 40P01. Неоткатываемая sequence доказала ровно три попытки каждого HTTP
+write, итоговый ответ 409 CONCURRENT_CHANGE и отсутствие записанной культуры.
+Проверены FK/UNIQUE, rollback, immutable ссылки посева, отсутствие межсезонной
+утечки, null-культура незасеянного поля, отсутствие сезонов, неизменность дат работ
+при отклонённом уменьшении сезона, и совместимость прежних backend tests.
+
+Read-only HTTP smoke основной `agro_manager` выполнен с
+`default_transaction_read_only=on`: `/fields` 10, `/fields/catalog` 10, `/crops` 2,
+`/seasons` 5, `/plantings` 10 (выбранный season2026), `/equipment` 7,
+`/operation-types` 4 — все HTTP 200. `/fields/field1` вернул
+`planting-field1-2026`, 5 операций выбранного сезона, 0 сборов; межсезонная
+принадлежность проверена assertion. `/documents/templates` — 200, прежний ok:true.
+Основная БД не очищалась, seed и миграции повторно не запускались.
+
 ## Последующие разделы
 
-SQL-репозитории/HTTP CRUD C04; графическая ER-модель, учебный SQL-каталог,
-XML, аналитическая схема/OLAP и сквозная приёмка ещё не выполнялись.
-Существующий HTTP по-прежнему использует массивы; C03 подтверждает SQL-уровень,
-но не переключение приложения на постоянную БД.
+Standalone SQL HTTP операций/сборов, frontend/demo сезонный UI, графическая
+ER-модель, учебный SQL-каталог, XML, аналитическая схема/OLAP и сквозная приёмка
+ещё не выполнялись. Dashboard/reports/recommendations и источник данных документов
+пока используют массивы. C04 подтверждает перечисленные CRUD и SQL-карточку поля,
+а не полную готовность миграции приложения.

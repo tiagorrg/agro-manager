@@ -9,6 +9,11 @@ function createApp({ db }) {
   app.use(express.json({ limit: '15mb' }));
 
   app.use('/fields', require('./routes/fields'));
+  app.use('/crops', require('./routes/crops'));
+  app.use('/seasons', require('./routes/seasons'));
+  app.use('/plantings', require('./routes/plantings'));
+  app.use('/equipment', require('./routes/equipment'));
+  app.use('/operation-types', require('./routes/operationTypes'));
   app.use('/operations', require('./routes/operations'));
   app.use('/harvests', require('./routes/harvests'));
   app.use('/dashboard', require('./routes/dashboard'));

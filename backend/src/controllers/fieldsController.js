@@ -1,29 +1,13 @@
-const fields = require('../data/fields');
-const operations = require('../data/operations');
-const harvests = require('../data/harvests');
-
-exports.getAll = (req, res) => {
-  res.json(fields);
-};
-
-exports.update = (req, res) => {
-  const field = fields.find(f => f.id === req.params.id);
-  if (!field) return res.status(404).json({ error: 'Поле не найдено' });
-
-  const { name, area, cadastralNumber } = req.body;
-  if (name !== undefined) field.name = String(name).trim();
-  if (area !== undefined) field.area = parseFloat(area);
-  if (cadastralNumber !== undefined) field.cadastralNumber = String(cadastralNumber).trim() || null;
-
-  res.json(field);
-};
-
-exports.getById = (req, res) => {
-  const field = fields.find(f => f.id === req.params.id);
-  if (!field) return res.status(404).json({ error: 'Поле не найдено' });
-
-  const fieldOperations = operations.filter(o => o.fieldId === field.id);
-  const fieldHarvests = harvests.filter(h => h.fieldId === field.id);
-
-  res.json({ ...field, operations: fieldOperations, harvests: fieldHarvests });
-};
+const { createFieldsService } = require('../services/core/fieldsService');
+const service = req => createFieldsService({ db: req.app.locals.db });
+exports.getAll = async (req, res) =>
+  res.json(await service(req).list(req.query));
+exports.getById = async (req, res) =>
+  res.json(await service(req).get(req.params.id, req.query));
+exports.create = async (req, res) =>
+  res.status(201).json(await service(req).create(req.body));
+exports.update = async (req, res) =>
+  res.json(await service(req).update(req.params.id, req.body));
+exports.remove = async (req, res) =>
+  res.json(await service(req).remove(req.params.id));
+exports.catalog = async (req, res) => res.json(await service(req).catalog());

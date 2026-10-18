@@ -30,8 +30,8 @@
 
 - Frontend: React 19, TypeScript 5, React Router 7, Zustand 5, Tailwind CSS 3, Leaflet
 - Backend: Node.js + Express 5, CommonJS
-- Данные: in-memory файлы в `backend/src/data`
-- PostgreSQL 17: инфраструктура `backend/src/db`, миграции `backend/db/migrations`; C02 создаёт десять таблиц `core` и явный legacy seed, C03 добавляет SQL-правила и аудит; HTTP-обработчики пока читают in-memory до этапа C04.
+- Данные: PostgreSQL для полей, культур, сезонов, посевов и техники; остальные HTTP-модули пока используют `backend/src/data` до следующих этапов.
+- PostgreSQL 17: инфраструктура `backend/src/db`, миграции `backend/db/migrations`; C02 создаёт десять таблиц `core` и явный legacy seed, C03 добавляет SQL-правила и аудит; C04 подключает SQL CRUD справочников/полей/посевов; standalone operations/harvests, аналитика и документы пока остаются на прежнем источнике.
 - Backend запускается на Node.js 22; `createApp({ db })` не открывает HTTP-порт, подключение доступно обработчикам через `app.locals.db`. `src/index.js` управляет сервером и закрытием pool.
 - Сборка: Create React App
 - Документы: MVP-модуль `/documents` с DOCX-шаблонами, генерацией через `docxtemplater` и хранением файлов в `uploads/templates`
@@ -48,6 +48,11 @@
 - C03: `core.register_harvest(text,text,date,numeric,numeric,text)` не делает COMMIT; guards защищают площади/даты/историю даже при прямом SQL. Дочерние записи создают MVCC-версии родителей в порядке сезон → поле → посев без изменения значений; новые технические столбцы не добавлены. Предметные записи сервисов — SERIALIZABLE; при прямых конкурирующих командах допустим безопасный отказ 40001/40P01.
 - Аудит операций содержит SQL-события и полные снимки контекста/техники, включая assignment-only изменения. После C03 новый seed создаёт 100 событий, существующая история задним числом не создаётся. Не отключать triggers для seed/XML и не считать audit идентификацией пользователя.
 - Транзакции используют один checked-out client. `db.withTransaction(fn, { isolation, retries })` повторяет весь callback только при `40001`/`40P01`, максимум три попытки; callback не должен иметь внешних side effects.
+- C04: HTTP-контроллеры тонкие, предметные сервисы — `backend/src/services/core`, параметризованные репозитории — `backend/src/repositories`, DTO — `backend/src/presenters`. Новые HTTP ID — строковые UUID; legacy ID сохраняются.
+- `/fields`, `/crops`, `/seasons`, `/plantings`, `/equipment`: GET list/detail, POST 201, partial PUT, DELETE 200 `{deleted:true}`. `/fields/catalog` — физический справочник без сезонной проекции; `/operation-types` — четыре фиксированных `{code,name}`.
+- GET `/fields`, `/fields/:id`, `/plantings` принимает `seasonId`; по умолчанию максимум dateEnd, при равенстве id ASC. Нет сезонов — пустые сезонные списки; явный отсутствующий ID — 404. Поле без посева имеет `planting:null/currentCrop:null`; операции/сборы карточки выбираются из SQL только для этого посева в одном read-only snapshot.
+- HTTP NUMERIC представляется конечным number, даты — ISO без TZ. XML-методы сервисов `createInTransaction(client,inputWithId)`/`getStoredInTransaction(client,id)` не создают транзакций: camelCase физические записи, NUMERIC как точные строки с четырьмя знаками, DATE как ISO, без enriched/seasonal projection. Внутренний create принимает decimal-строки; HTTP требует number. SQL-правила и triggers сохраняются.
+- Новые ошибки: `{ok:false,error:{code,message,details?}}`; DTO/JSON 400, missing 404, UNIQUE/FK 409, предметные SQL rules 422, БД недоступна 503, неизвестная ошибка 500 без внутренних деталей. Исчерпанные 40001/40P01 — 409 `CONCURRENT_CHANGE`. Успешные legacy JSON не оборачиваются; документы сохраняют существующий envelope.
 - `src/shared/demo/` — статический demo-слой для GitHub Pages. Он должен повторять формы ответов Express API и хранить изменяемые данные в `localStorage`.
 - GitHub Pages workflow ставит зависимости через `npm ci --legacy-peer-deps`, потому что CRA `react-scripts@5` имеет peer-конфликт с TypeScript 5.
 - В `src/store/mapStore.ts` `selectedDetail === null` может означать и "ничего не выбрано", и "идёт загрузка"; сначала проверяй `selectedFieldId`.

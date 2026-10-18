@@ -1,9 +1,9 @@
-const express = require('express');
-const router = express.Router();
-const fieldsController = require('../controllers/fieldsController');
-
-router.get('/', fieldsController.getAll);
-router.get('/:id', fieldsController.getById);
-router.put('/:id', fieldsController.update);
-
+const router = require('express').Router();
+const controller = require('../controllers/fieldsController');
+router.get('/', controller.getAll);
+router.get('/catalog', controller.catalog);
+router.get('/:id', controller.getById);
+router.post('/', controller.create);
+router.put('/:id', controller.update);
+router.delete('/:id', controller.remove);
 module.exports = router;
