@@ -4,6 +4,7 @@ import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../../features/auth";
 import { fetchOperations } from "../../shared/api/operations";
 import logo from "../../shared/assets/logo.svg";
+import SeasonSelector from "../../components/SeasonSelector";
 
 const NAV_LINKS = [
   { to: "/dashboard",  label: "Дашборд"   },
@@ -101,35 +102,39 @@ export default function Navbar() {
           ))}
         </ul>
 
-        {/* Пользователь */}
-        <div className="ml-auto hidden xl:flex items-center gap-3">
-          <span className="hidden 2xl:inline text-sm text-gray-700 font-medium">{user?.name}</span>
-          <span className="hidden 2xl:inline text-xs text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">
-            {ROLE_LABELS[user?.role ?? "guest"] ?? "Гость"}
-          </span>
+        {/* Сезон, пользователь и мобильное меню */}
+        <div className="ml-auto flex items-center gap-2 sm:gap-3 shrink-0">
+          <SeasonSelector />
+
+          <div className="hidden xl:flex items-center gap-3 pl-1 border-l border-gray-100">
+            <span className="hidden 2xl:inline text-sm text-gray-700 font-medium">{user?.name}</span>
+            <span className="hidden 2xl:inline text-xs text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">
+              {ROLE_LABELS[user?.role ?? "guest"] ?? "Гость"}
+            </span>
+            <button
+              onClick={handleLogout}
+              className="text-sm text-gray-400 hover:text-red-500 transition-colors"
+              aria-label="Выйти из системы"
+            >
+              Выйти
+            </button>
+          </div>
+
           <button
-            onClick={handleLogout}
-            className="text-sm text-gray-400 hover:text-red-500 transition-colors ml-1"
-            aria-label="Выйти из системы"
+            type="button"
+            onClick={() => setMenuOpen((open) => !open)}
+            className="xl:hidden w-10 h-10 inline-flex items-center justify-center rounded-lg text-gray-700 hover:bg-gray-100 transition-colors"
+            aria-label={menuOpen ? "Закрыть меню" : "Открыть меню"}
+            aria-expanded={menuOpen}
           >
-            Выйти
+            <span className="sr-only">{menuOpen ? "Закрыть меню" : "Открыть меню"}</span>
+            <span className="flex flex-col gap-1.5" aria-hidden="true">
+              <span className={`block h-0.5 w-5 rounded-full bg-current transition-transform ${menuOpen ? "translate-y-2 rotate-45" : ""}`} />
+              <span className={`block h-0.5 w-5 rounded-full bg-current transition-opacity ${menuOpen ? "opacity-0" : ""}`} />
+              <span className={`block h-0.5 w-5 rounded-full bg-current transition-transform ${menuOpen ? "-translate-y-2 -rotate-45" : ""}`} />
+            </span>
           </button>
         </div>
-
-        <button
-          type="button"
-          onClick={() => setMenuOpen((open) => !open)}
-          className="ml-auto xl:hidden w-10 h-10 inline-flex items-center justify-center rounded-lg text-gray-700 hover:bg-gray-100 transition-colors"
-          aria-label={menuOpen ? "Закрыть меню" : "Открыть меню"}
-          aria-expanded={menuOpen}
-        >
-          <span className="sr-only">{menuOpen ? "Закрыть меню" : "Открыть меню"}</span>
-          <span className="flex flex-col gap-1.5" aria-hidden="true">
-            <span className={`block h-0.5 w-5 rounded-full bg-current transition-transform ${menuOpen ? "translate-y-2 rotate-45" : ""}`} />
-            <span className={`block h-0.5 w-5 rounded-full bg-current transition-opacity ${menuOpen ? "opacity-0" : ""}`} />
-            <span className={`block h-0.5 w-5 rounded-full bg-current transition-transform ${menuOpen ? "-translate-y-2 -rotate-45" : ""}`} />
-          </span>
-        </button>
       </nav>
 
       <div

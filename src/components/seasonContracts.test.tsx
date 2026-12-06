@@ -6,7 +6,7 @@ import FieldSeasonSummary from './FieldSeasonSummary';
 import FieldSeasonPlan from './FieldSeasonPlan';
 import NewTaskModal from './NewTaskModal';
 import FieldOperationsTimeline from './FieldOperationsTimeline';
-import SeasonSelector from './SeasonSelector';
+import SeasonSelector, { SeasonStatusBanner } from './SeasonSelector';
 import DashboardMetrics from './DashboardMetrics';
 import {demoRequest} from '../shared/demo/api';
 import {useSeasonStore} from '../store/seasonStore';
@@ -17,6 +17,7 @@ import {createOperation} from '../shared/api/operations';
 import {getCropColor, DEFAULT_CROP_COLOR} from '../shared/config/crops';
 import type {FieldDetail} from '../entities/field/types';
 import type {DashboardData} from '../shared/api/dashboard';
+jest.mock('react-router-dom', () => ({useInRouterContext:() => false, Link:() => null}), {virtual:true});
 jest.mock('../shared/api/equipment', () => ({fetchEquipment:jest.fn().mockResolvedValue([])}));
 jest.mock('../shared/api/seasons', () => ({fetchSeasons:jest.fn()}));
 jest.mock('../shared/api/fields', () => ({fetchFields:jest.fn()}));
@@ -56,12 +57,12 @@ test('storage failure offers original backup without resetting damaged storage',
  (fetchSeasons as jest.Mock).mockRejectedValue(new DemoStorageError('INVALID_STORAGE','Повреждено','original'));
  const create = jest.fn(() => 'blob:backup'), revoke = jest.fn(); Object.defineProperty(URL,'createObjectURL',{value:create,configurable:true}); Object.defineProperty(URL,'revokeObjectURL',{value:revoke,configurable:true});
  const click = jest.spyOn(HTMLAnchorElement.prototype,'click').mockImplementation(() => {});
- render(<SeasonSelector/>); fireEvent.click(await screen.findByText('Скачать исходную JSON-копию'));
+ render(<><SeasonSelector/><SeasonStatusBanner/></>); fireEvent.click(await screen.findByText('Скачать исходную JSON-копию'));
  expect(create).toHaveBeenCalledWith(expect.any(Blob)); expect(revoke).toHaveBeenCalledWith('blob:backup'); expect(localStorage.getItem('agro_demo_v2:database')).toBe('damaged'); click.mockRestore();
 });
 test('absent backup is explicit and cannot be downloaded', async () => {
  (fetchSeasons as jest.Mock).mockRejectedValue(new DemoStorageError('INVALID_STORAGE','Повреждено',null));
- render(<SeasonSelector/>); expect(await screen.findByText('Исходная копия v1 отсутствует.')).toBeInTheDocument(); expect(screen.queryByText('Скачать исходную JSON-копию')).not.toBeInTheDocument();
+ render(<><SeasonSelector/><SeasonStatusBanner/></>); expect(await screen.findByText('Исходная копия v1 отсутствует.')).toBeInTheDocument(); expect(screen.queryByText('Скачать исходную JSON-копию')).not.toBeInTheDocument();
 });
 test('failed creation retains typed plan and readable cause', async () => {
  const field = await detail(); (fetchFields as jest.Mock).mockResolvedValue([field]);

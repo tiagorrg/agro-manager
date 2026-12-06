@@ -449,13 +449,25 @@ export default function ReportsPage() {
                 role="tab"
                 aria-selected={selected}
                 onClick={() => selectTab(tab.id)}
-                className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
+                className={`inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
                   selected
                     ? "bg-green-primary text-white"
                     : "text-gray-600 hover:bg-gray-100"
                 }`}
               >
-                {tab.label}
+                <span>{tab.label}</span>
+                {tab.id === "yield" && (
+                  <span
+                    aria-hidden="true"
+                    className={`text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded ${
+                      selected
+                        ? "bg-white/20 text-white"
+                        : "bg-green-50 text-green-700"
+                    }`}
+                  >
+                    OLAP
+                  </span>
+                )}
               </button>
             );
           })}

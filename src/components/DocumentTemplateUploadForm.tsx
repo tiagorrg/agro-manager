@@ -83,8 +83,7 @@ export default function DocumentTemplateUploadForm({
       <div className="flex flex-col gap-1">
         <h2 className="text-lg font-semibold text-gray-800">Загрузить шаблон</h2>
         <p className="text-sm text-gray-400">
-          Поддерживается только <span className="font-medium text-gray-500">.docx</span>. Подсказчик
-          переменных и визуальный мастер оставляем на следующую итерацию.
+          Поддерживается формат <span className="font-medium text-gray-500">.docx</span> с маркерами из справочника ниже.
         </p>
       </div>
 

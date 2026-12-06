@@ -182,8 +182,7 @@ export default function DocumentsPage() {
         <div>
           <h1 className="text-xl font-bold text-gray-800">Документы</h1>
           <p className="mt-1 text-sm text-gray-400 max-w-3xl">
-            MVP-экран для DOCX-шаблонов: загрузка, валидация и генерация одиночных документов
-            или реестров по операциям.
+            Загрузка, валидация DOCX-шаблонов и генерация актов и реестров по операциям.
           </p>
         </div>
         <div className="flex flex-wrap gap-3 text-sm text-gray-500">
@@ -200,15 +199,39 @@ export default function DocumentsPage() {
       </div>
 
       <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] items-start">
-        <div className="contents xl:flex xl:flex-col xl:gap-6">
-          {canEdit && <DocumentTemplateUploadForm
-            isSubmitting={isCreating}
-            error={createError}
-            onSubmit={handleCreateTemplate}
-          />}
+        <div className="flex flex-col gap-6 min-w-0">
+          {canEdit ? (
+            <DocumentTemplateUploadForm
+              isSubmitting={isCreating}
+              error={createError}
+              onSubmit={handleCreateTemplate}
+            />
+          ) : (
+            <section className="min-w-0 bg-white rounded-2xl border border-gray-100 shadow-sm p-5 flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-base font-semibold text-gray-800">Загрузка шаблонов</h2>
+                <span className="text-[11px] font-medium text-gray-500 bg-gray-100 px-2.5 py-0.5 rounded-full">
+                  Только чтение
+                </span>
+              </div>
+              <p className="text-sm text-gray-500">
+                Добавление и удаление DOCX-шаблонов доступны роли «Агроном». Вы можете просматривать
+                загруженные шаблоны и формировать документы справа.
+              </p>
+            </section>
+          )}
+
+          <DocumentTemplatesPanel
+            templates={templates}
+            tokenCatalogByType={tokenCatalogByType}
+            isLoading={templatesLoading}
+            error={templatesError}
+            deletingId={deleteId}
+            onDelete={canEdit ? handleDeleteTemplate : undefined}
+          />
         </div>
 
-        <div className="contents xl:block">
+        <div className="min-w-0">
           <DocumentGenerationPanel
             key={seasonId}
             templates={templates}
@@ -220,17 +243,6 @@ export default function DocumentsPage() {
             generationError={generationSeason === seasonId ? generationError : null}
             generationSuccess={generationSeason === seasonId ? generationSuccess : null}
             onGenerate={handleGenerateDocument}
-          />
-        </div>
-
-        <div className="xl:col-start-1 xl:row-start-2">
-          <DocumentTemplatesPanel
-            templates={templates}
-            tokenCatalogByType={tokenCatalogByType}
-            isLoading={templatesLoading}
-            error={templatesError}
-            deletingId={deleteId}
-            onDelete={canEdit ? handleDeleteTemplate : undefined}
           />
         </div>
       </div>
