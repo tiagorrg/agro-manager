@@ -7,7 +7,6 @@ import logo from "../../shared/assets/logo.svg";
 import SeasonSelector from "../../components/SeasonSelector";
 
 const NAV_LINKS = [
-  { to: "/dashboard",  label: "Дашборд"   },
   { to: "/map",        label: "Карта"      },
   { to: "/fields",     label: "Поля"       },
   { to: "/calendar",   label: "Календарь"  },
