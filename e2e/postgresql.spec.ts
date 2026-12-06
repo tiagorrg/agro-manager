@@ -147,8 +147,7 @@ test('OLAP slice pivot consolidate drilldown; correction and deletion stay stale
   await login(page);
   const refreshes:string[] = [];
   page.on('request',r => {if(r.method()==='POST' && r.url().endsWith('/analytics/refresh')) refreshes.push(r.url());});
-  await nav(page,'Отчёты');
-  await page.getByRole('tab',{name:'Анализ урожайности',exact:true}).click();
+  await nav(page,'Анализ урожайности');
   await expect(page.getByText(/Витрина урожайности ещё не создана/)).toBeVisible();
   await page.getByRole('button',{name:'Создать снимок',exact:true}).click();
   await expect(page.getByTestId('analytics-summary')).toHaveText('Итого в срезе: 30 т · 10 га · 30 ц/га');
@@ -189,11 +188,10 @@ test('OLAP slice pivot consolidate drilldown; correction and deletion stay stale
   for(const width of [375,768,1280]) {
     await page.setViewportSize({width,height:900});
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
-    if(width<1280) {
+    if(width<1024) {
       await page.getByRole('button',{name:'Открыть меню',exact:true}).click();
-      await page.getByRole('complementary',{name:'Мобильное меню'}).getByRole('link',{name:'Отчёты',exact:true}).click();
-    } else await nav(page,'Отчёты');
-    await page.getByRole('tab',{name:'Анализ урожайности',exact:true}).click();
+      await page.getByRole('complementary',{name:'Мобильное меню'}).getByRole('link',{name:'Анализ урожайности',exact:true}).click();
+    } else await nav(page,'Анализ урожайности');
   }
   await page.screenshot({path:'.tmp/task15/olap-browser.png',fullPage:true});
 });
@@ -202,8 +200,7 @@ test('guest OLAP initial state is read-only and never silently refreshes', async
   process.loadEnvFile('backend/.env.local');
   const {resetTestDatabase,closeTestDatabase} = require('../backend/test/helpers/testDatabase');
   try {await resetTestDatabase();} finally {await closeTestDatabase();}
-  await login(page,'guest'); await nav(page,'Отчёты');
-  await page.getByRole('tab',{name:'Анализ урожайности',exact:true}).click();
+  await login(page,'guest'); await nav(page,'Анализ урожайности');
   await expect(page.getByText(/Для создания снимка обратитесь к агроному/)).toBeVisible();
   await expect(page.getByRole('button',{name:'Создать снимок',exact:true})).toHaveCount(0);
   await expect(page.getByRole('button',{name:'Обновить данные',exact:true})).toHaveCount(0);

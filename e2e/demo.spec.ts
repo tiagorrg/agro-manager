@@ -141,8 +141,7 @@ test('demo OLAP is explicitly server-only without analytics or XML requests', as
   await login(page);
   const requests:string[] = [];
   page.on('request',r => {if (/\/analytics\/|\/data-exchange\/|localhost:3310|localhost:3001/.test(r.url())) requests.push(r.url());});
-  await nav(page,'Отчёты');
-  await page.getByRole('tab',{name:'Анализ урожайности',exact:true}).click();
+  await nav(page,'Анализ урожайности');
   await expect(page.getByTestId('analytics-server-required')).toContainText('при подключённом сервере PostgreSQL');
   await expect(page.getByTestId('analytics-server-required')).toContainText('Оперативный отчёт');
   await expect(page.getByRole('button',{name:'Обновить данные',exact:true})).toHaveCount(0);

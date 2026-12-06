@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import ReportsPage from "./index";
 import { useSeasonStore } from "../../store/seasonStore";
 import { fetchReports } from "../../shared/api/reports";
@@ -7,7 +7,6 @@ import { fetchFields } from "../../shared/api/fields";
 import { fetchCube, fetchAnalyticsFacts } from "../../shared/api/analytics";
 
 let mockInitialQuery = "";
-const mockSetParamsCalls: Record<string, string>[] = [];
 
 jest.mock(
   "react-router-dom",
@@ -21,13 +20,8 @@ jest.mock(
         </a>
       ),
       useSearchParams: () => {
-        const [query, setQuery] = React.useState(mockInitialQuery);
-        const params = new URLSearchParams(query);
-        const setSearchParams = (next: Record<string, string>) => {
-          mockSetParamsCalls.push(next);
-          setQuery(new URLSearchParams(next).toString());
-        };
-        return [params, setSearchParams];
+        const [query] = React.useState(mockInitialQuery);
+        return [new URLSearchParams(query), jest.fn()];
       },
     };
   },
@@ -43,7 +37,6 @@ jest.mock("../../features/auth", () => ({
 
 beforeEach(() => {
   mockInitialQuery = "";
-  mockSetParamsCalls.length = 0;
   useSeasonStore.setState({ selectedSeasonId: "season2026", loading: false });
   (fetchReports as jest.Mock).mockResolvedValue({
     totals: { operations: 2, fields: 1, totalArea: 100 },
@@ -58,30 +51,19 @@ beforeEach(() => {
   (fetchAnalyticsFacts as jest.Mock).mockResolvedValue({ snapshot: null, facts: [] });
 });
 
-test("defaults to operations tab and switches to yield analytics tab", async () => {
+test("renders operations report by default", async () => {
   render(<ReportsPage />);
 
-  const operationsTab = screen.getByRole("tab", { name: "Оперативный отчёт" });
-  const yieldTab = screen.getByRole("tab", { name: "Анализ урожайности" });
-  expect(operationsTab.getAttribute("aria-selected")).toBe("true");
-  expect(yieldTab.getAttribute("aria-selected")).toBe("false");
+  expect(screen.getByRole("heading", { level: 1, name: "Отчёты" })).toBeTruthy();
   expect(await screen.findByText("Отчет по хозяйству")).toBeTruthy();
-
-  fireEvent.click(yieldTab);
-  expect(yieldTab.getAttribute("aria-selected")).toBe("true");
-  expect(mockSetParamsCalls).toEqual([{ tab: "yield" }]);
-  expect(await screen.findByText(/Витрина урожайности ещё не создана/)).toBeTruthy();
-
-  fireEvent.click(operationsTab);
-  expect(operationsTab.getAttribute("aria-selected")).toBe("true");
-  expect(mockSetParamsCalls[1]).toEqual({});
-  expect(await screen.findByText("Отчет по хозяйству")).toBeTruthy();
+  expect(fetchCube).not.toHaveBeenCalled();
 });
 
-test("opens yield analytics directly when ?tab=yield is active", async () => {
+test("renders yield analytics when ?tab=yield is active", async () => {
   mockInitialQuery = "tab=yield";
   render(<ReportsPage />);
 
-  expect(screen.getByRole("tab", { name: "Анализ урожайности" }).getAttribute("aria-selected")).toBe("true");
+  expect(screen.getByRole("heading", { level: 1, name: "Анализ урожайности" })).toBeTruthy();
   expect(await screen.findByText(/Витрина урожайности ещё не создана/)).toBeTruthy();
+  expect(fetchReports).not.toHaveBeenCalled();
 });

@@ -13,7 +13,30 @@ export async function login(page: Page, role = "agronomist") {
   }
   await expect(page.getByTestId("season-select")).toBeVisible();
 }
+const SUB_NAV_PARENT: Record<string, { parent: string; sub: string }> = {
+  Список: { parent: "Поля", sub: "Список" },
+  Карта: { parent: "Поля", sub: "Карта" },
+  Календарь: { parent: "Работы", sub: "Календарь" },
+  Журнал: { parent: "Работы", sub: "Журнал" },
+  "Оперативный отчёт": { parent: "Отчёты", sub: "Оперативный отчёт" },
+  "Анализ урожайности": { parent: "Отчёты", sub: "Анализ урожайности" },
+  Справочники: { parent: "Данные", sub: "Справочники" },
+  "XML-обмен": { parent: "Данные", sub: "XML-обмен" },
+};
+
 export async function nav(page: Page, name: string) {
+  const entry = SUB_NAV_PARENT[name];
+  if (entry) {
+    await page
+      .getByRole("navigation", { name: "Основная навигация" })
+      .getByRole("link", { name: entry.parent, exact: true })
+      .click();
+    await page
+      .getByRole("navigation", { name: "Подразделы" })
+      .getByRole("link", { name: entry.sub, exact: true })
+      .click();
+    return;
+  }
   await page
     .getByRole("navigation", { name: "Основная навигация" })
     .getByRole("link", { name, exact: true })

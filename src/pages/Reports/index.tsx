@@ -368,20 +368,11 @@ function OperationsReportPanel() {
 }
 
 export default function ReportsPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const [printHint, setPrintHint] = useState<string | null>(null);
   const activeTab: ReportsTab = searchParams.get("tab") === "yield" ? "yield" : "operations";
   const isIOS = isIOSDevice();
   const reportTitle = activeTab === "yield" ? "Анализ урожайности" : "Отчёты по хозяйству";
-
-  const selectTab = (tab: ReportsTab) => {
-    setPrintHint(null);
-    if (tab === "yield") {
-      setSearchParams({ tab: "yield" });
-    } else {
-      setSearchParams({});
-    }
-  };
 
   const handlePrint = async () => {
     setPrintHint(null);
@@ -414,10 +405,12 @@ export default function ReportsPage() {
       <div className="print:hidden flex flex-col gap-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h1 className="text-xl font-bold text-gray-800">Отчёты</h1>
+            <h1 className="text-xl font-bold text-gray-800">
+              {activeTab === "yield" ? "Анализ урожайности" : "Отчёты"}
+            </h1>
             <p className="text-sm text-gray-400 mt-1">
               {activeTab === "yield"
-                ? "Сравнительный анализ урожайности по полям, культурам и сезонам"
+                ? "Сравнительный анализ урожайности по полям, культурам и сезонам (OLAP)"
                 : "Соберите отчет по хозяйству или отдельному полю"}
             </p>
           </div>
@@ -428,49 +421,6 @@ export default function ReportsPage() {
           >
             {isIOS ? "Поделиться / печать" : "Печать"}
           </button>
-        </div>
-
-        <div
-          role="tablist"
-          aria-label="Разделы отчётов"
-          className="inline-flex self-start bg-white border border-gray-100 shadow-sm rounded-xl p-1 gap-1"
-        >
-          {(
-            [
-              { id: "operations", label: "Оперативный отчёт" },
-              { id: "yield", label: "Анализ урожайности" },
-            ] as const
-          ).map((tab) => {
-            const selected = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                onClick={() => selectTab(tab.id)}
-                className={`inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
-                  selected
-                    ? "bg-green-primary text-white"
-                    : "text-gray-600 hover:bg-gray-100"
-                }`}
-              >
-                <span>{tab.label}</span>
-                {tab.id === "yield" && (
-                  <span
-                    aria-hidden="true"
-                    className={`text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded ${
-                      selected
-                        ? "bg-white/20 text-white"
-                        : "bg-green-50 text-green-700"
-                    }`}
-                  >
-                    OLAP
-                  </span>
-                )}
-              </button>
-            );
-          })}
         </div>
 
         {printHint && (
