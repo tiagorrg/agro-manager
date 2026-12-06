@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useSelectedSeasonData } from "../../shared/lib/useSeasonData";
 import { useAuth } from "../../features/auth";
@@ -11,6 +11,7 @@ type SubIconKind = "list" | "map" | "calendar" | "journal" | "chart" | "cube" | 
 interface SubLinkItem {
   to: string;
   label: string;
+  description: string;
   badge?: string;
   icon: SubIconKind;
   isActive: (pathname: string, search: string) => boolean;
@@ -31,8 +32,20 @@ const NAV_SECTIONS: NavSection[] = [
     label: "Поля",
     matchPaths: ["/fields", "/map"],
     subLinks: [
-      { to: "/fields", label: "Список", icon: "list", isActive: (p) => p === "/fields" },
-      { to: "/map", label: "Карта", icon: "map", isActive: (p) => p === "/map" },
+      {
+        to: "/fields",
+        label: "Список",
+        description: "Карточки всех участков",
+        icon: "list",
+        isActive: (p) => p === "/fields",
+      },
+      {
+        to: "/map",
+        label: "Карта",
+        description: "Полигоны полей на карте",
+        icon: "map",
+        isActive: (p) => p === "/map",
+      },
     ],
   },
   {
@@ -41,8 +54,20 @@ const NAV_SECTIONS: NavSection[] = [
     label: "Работы",
     matchPaths: ["/calendar", "/operations"],
     subLinks: [
-      { to: "/calendar", label: "Календарь", icon: "calendar", isActive: (p) => p === "/calendar" },
-      { to: "/operations", label: "Журнал", icon: "journal", isActive: (p) => p === "/operations" },
+      {
+        to: "/calendar",
+        label: "Календарь",
+        description: "Недельное планирование",
+        icon: "calendar",
+        isActive: (p) => p === "/calendar",
+      },
+      {
+        to: "/operations",
+        label: "Журнал",
+        description: "Таблица всех операций",
+        icon: "journal",
+        isActive: (p) => p === "/operations",
+      },
     ],
   },
   {
@@ -54,12 +79,14 @@ const NAV_SECTIONS: NavSection[] = [
       {
         to: "/reports",
         label: "Оперативный отчёт",
+        description: "Сводка по работам и печать",
         icon: "chart",
         isActive: (p, s) => p === "/reports" && new URLSearchParams(s).get("tab") !== "yield",
       },
       {
         to: "/reports?tab=yield",
         label: "Анализ урожайности",
+        description: "Сравнение по полям и сезонам",
         badge: "OLAP",
         icon: "cube",
         isActive: (p, s) =>
@@ -82,12 +109,14 @@ const NAV_SECTIONS: NavSection[] = [
       {
         to: "/reference-data",
         label: "Справочники",
+        description: "Сезоны, культуры и техника",
         icon: "book",
         isActive: (p) => p === "/reference-data",
       },
       {
         to: "/data-exchange",
         label: "XML-обмен",
+        description: "Импорт и экспорт всей базы",
         icon: "xml",
         isActive: (p) => p === "/data-exchange",
       },
@@ -111,7 +140,7 @@ function isSectionMatch(section: NavSection, pathname: string): boolean {
   );
 }
 
-function SubIcon({ kind }: { kind: SubIconKind }) {
+function SubIcon({ kind, className = "w-3.5 h-3.5 shrink-0" }: { kind: SubIconKind; className?: string }) {
   const props = {
     "aria-hidden": true as const,
     viewBox: "0 0 20 20",
@@ -120,7 +149,7 @@ function SubIcon({ kind }: { kind: SubIconKind }) {
     strokeWidth: 1.7,
     strokeLinecap: "round" as const,
     strokeLinejoin: "round" as const,
-    className: "w-3.5 h-3.5 shrink-0",
+    className,
   };
   switch (kind) {
     case "list":
@@ -179,6 +208,119 @@ function SubIcon({ kind }: { kind: SubIconKind }) {
   }
 }
 
+function DesktopDropdown({
+  section,
+  isOpen,
+  pathname,
+  search,
+  onSelect,
+}: {
+  section: NavSection;
+  isOpen: boolean;
+  pathname: string;
+  search: string;
+  onSelect: () => void;
+}) {
+  const [itemPill, setItemPill] = useState<{ top: number; height: number; visible: boolean }>({
+    top: 0,
+    height: 0,
+    visible: false,
+  });
+  const [hoveredTo, setHoveredTo] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setHoveredTo(null);
+      setItemPill((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+    }
+  }, [isOpen]);
+
+  return (
+    <div
+      aria-hidden={!isOpen}
+      className={[
+        "absolute left-0 top-full mt-2 min-w-[260px] rounded-xl bg-white border border-gray-200/80 shadow-lg shadow-gray-900/10 p-1.5 z-[1050]",
+        "origin-top transition-all duration-200 ease-out",
+        isOpen
+          ? "opacity-100 scale-100 translate-y-0 pointer-events-auto"
+          : "opacity-0 scale-95 -translate-y-1.5 pointer-events-none",
+      ].join(" ")}
+    >
+      <div
+        className="relative flex flex-col gap-0.5"
+        onMouseLeave={() => {
+          setHoveredTo(null);
+          setItemPill((prev) => ({ ...prev, visible: false }));
+        }}
+      >
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute left-0 right-0 top-0 rounded-lg bg-green-50/85 transition-[transform,height,opacity] duration-150 ease-out"
+          style={{
+            transform: `translateY(${itemPill.top}px)`,
+            height: `${itemPill.height}px`,
+            opacity: itemPill.visible ? 1 : 0,
+          }}
+        />
+        {section.subLinks?.map((sub) => {
+          const active = sub.isActive(pathname, search);
+          const highlighted = active || hoveredTo === sub.to;
+          return (
+            <Link
+              key={sub.to}
+              to={sub.to}
+              tabIndex={isOpen ? 0 : -1}
+              aria-current={active ? "page" : undefined}
+              onClick={onSelect}
+              onMouseEnter={(event) => {
+                const el = event.currentTarget;
+                setHoveredTo(sub.to);
+                setItemPill({ top: el.offsetTop, height: el.offsetHeight, visible: true });
+              }}
+              onFocus={(event) => {
+                const el = event.currentTarget;
+                setHoveredTo(sub.to);
+                setItemPill({ top: el.offsetTop, height: el.offsetHeight, visible: true });
+              }}
+              className="relative z-10 flex items-center gap-3 px-2.5 py-2 rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500/35"
+            >
+              <span
+                className={[
+                  "w-8 h-8 rounded-lg flex items-center justify-center transition-colors shrink-0",
+                  highlighted ? "bg-green-100/90 text-green-700" : "bg-gray-100 text-gray-500",
+                ].join(" ")}
+              >
+                <SubIcon kind={sub.icon} className="w-4 h-4 shrink-0" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-1.5">
+                  <span
+                    className={`text-sm transition-colors ${
+                      active ? "font-semibold text-green-800" : "font-medium text-gray-800"
+                    }`}
+                  >
+                    {sub.label}
+                  </span>
+                  {sub.badge && (
+                    <span
+                      aria-hidden="true"
+                      className="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-green-50 text-green-700"
+                    >
+                      {sub.badge}
+                    </span>
+                  )}
+                </span>
+                <span className="block text-xs text-gray-400 truncate">{sub.description}</span>
+              </span>
+              {active && <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-green-primary shrink-0" />}
+            </Link>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export default function Navbar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -188,9 +330,42 @@ export default function Navbar() {
     (op) => op.date === todayStr() && op.calendarStatus !== "Выполнено"
   ).length;
   const [menuOpen, setMenuOpen] = useState(false);
+  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+  const [navPill, setNavPill] = useState<{ left: number; width: number; visible: boolean }>({
+    left: 0,
+    width: 0,
+    visible: false,
+  });
+  const navListRef = useRef<HTMLUListElement | null>(null);
 
   const activeSection = NAV_SECTIONS.find((section) => isSectionMatch(section, pathname));
   const showSubNav = Boolean(activeSection?.subLinks && !pathname.startsWith("/fields/"));
+
+  useEffect(() => {
+    setOpenDropdown(null);
+  }, [pathname, search]);
+
+  useEffect(() => {
+    if (!openDropdown) return;
+
+    const handleMouseDown = (event: MouseEvent) => {
+      if (navListRef.current && !navListRef.current.contains(event.target as Node)) {
+        setOpenDropdown(null);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpenDropdown(null);
+      }
+    };
+
+    document.addEventListener("mousedown", handleMouseDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleMouseDown);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [openDropdown]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -213,8 +388,17 @@ export default function Navbar() {
 
   const handleLogout = () => {
     setMenuOpen(false);
+    setOpenDropdown(null);
     logout();
     navigate("/login");
+  };
+
+  const moveNavPill = (el: HTMLElement, isActiveTab: boolean) => {
+    setNavPill({
+      left: el.offsetLeft,
+      width: el.offsetWidth,
+      visible: !isActiveTab,
+    });
   };
 
   return (
@@ -224,7 +408,11 @@ export default function Navbar() {
         aria-label="Основная навигация"
       >
         {/* Логотип */}
-        <NavLink to="/dashboard" className="flex items-center gap-2 shrink-0">
+        <NavLink
+          to="/dashboard"
+          onClick={() => setOpenDropdown(null)}
+          className="flex items-center gap-2 shrink-0 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500/35"
+        >
           <span className="flex items-center justify-center w-7 h-7 rounded-md bg-green-primary">
             <img src={logo} alt="" aria-hidden="true" className="w-4 h-4" />
           </span>
@@ -233,29 +421,100 @@ export default function Navbar() {
           </span>
         </NavLink>
 
-        {/* Верхние разделы */}
-        <ul className="hidden lg:flex items-center gap-1">
+        {/* Верхние разделы (Desktop lg+) */}
+        <ul
+          ref={navListRef}
+          onMouseLeave={() => setNavPill((prev) => ({ ...prev, visible: false }))}
+          className="hidden lg:flex items-center gap-1 relative"
+        >
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 bottom-0 left-0 rounded-md bg-gray-100/95 transition-[transform,width,opacity] duration-200 ease-out"
+            style={{
+              transform: `translateX(${navPill.left}px)`,
+              width: `${navPill.width}px`,
+              opacity: navPill.visible ? 1 : 0,
+            }}
+          />
           {NAV_SECTIONS.map((section) => {
             const active = isSectionMatch(section, pathname);
+            const isOpen = openDropdown === section.id;
+
+            if (section.subLinks) {
+              return (
+                <li
+                  key={section.id}
+                  className="relative"
+                  onMouseEnter={(event) => moveNavPill(event.currentTarget, active)}
+                >
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    aria-haspopup="true"
+                    onClick={() => setOpenDropdown(isOpen ? null : section.id)}
+                    onFocus={(event) => moveNavPill(event.currentTarget.parentElement!, active)}
+                    className={[
+                      "relative z-10 px-3 py-1.5 whitespace-nowrap rounded-md text-sm font-medium transition-colors inline-flex items-center gap-1.5",
+                      "focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500/35",
+                      active
+                        ? "bg-green-primary text-white shadow-sm hover:bg-green-700"
+                        : isOpen
+                          ? "text-gray-900 bg-gray-100/80"
+                          : "text-gray-600 hover:text-gray-900",
+                    ].join(" ")}
+                  >
+                    <span>{section.label}</span>
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 20 20"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                        isOpen ? "rotate-180" : ""
+                      } ${active ? "text-white/85" : "text-gray-400"}`}
+                    >
+                      <path d="M5.5 7.5 10 12l4.5-4.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                    {section.id === "work" && todayCount > 0 && (
+                      <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-0.5 flex items-center justify-center rounded-full bg-red-500 text-white text-[10px] font-bold leading-none">
+                        {todayCount > 9 ? "9+" : todayCount}
+                      </span>
+                    )}
+                  </button>
+
+                  <DesktopDropdown
+                    section={section}
+                    isOpen={isOpen}
+                    pathname={pathname}
+                    search={search}
+                    onSelect={() => setOpenDropdown(null)}
+                  />
+                </li>
+              );
+            }
+
             return (
-              <li key={section.id}>
+              <li
+                key={section.id}
+                className="relative"
+                onMouseEnter={(event) => moveNavPill(event.currentTarget, active)}
+              >
                 <NavLink
                   to={section.to}
+                  onClick={() => setOpenDropdown(null)}
+                  onFocus={(event) => moveNavPill(event.currentTarget.parentElement!, active)}
                   className={() =>
                     [
-                      "px-3 py-1.5 whitespace-nowrap rounded-md text-sm font-medium transition-colors relative inline-flex items-center",
+                      "relative z-10 px-3 py-1.5 whitespace-nowrap rounded-md text-sm font-medium transition-colors inline-flex items-center",
+                      "focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500/35",
                       active
-                        ? "bg-green-primary text-white"
-                        : "text-gray-600 hover:bg-gray-100",
+                        ? "bg-green-primary text-white shadow-sm hover:bg-green-700"
+                        : "text-gray-600 hover:text-gray-900",
                     ].join(" ")
                   }
                 >
                   {section.label}
-                  {section.id === "work" && todayCount > 0 && (
-                    <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-0.5 flex items-center justify-center rounded-full bg-red-500 text-white text-[10px] font-bold leading-none">
-                      {todayCount > 9 ? "9+" : todayCount}
-                    </span>
-                  )}
                 </NavLink>
               </li>
             );
@@ -309,9 +568,9 @@ export default function Navbar() {
         </div>
       </nav>
 
-      {/* Контекстная подпанель подразделов (Desktop + Mobile) */}
+      {/* Контекстная подпанель подразделов только для мобильных (< lg) */}
       {showSubNav && activeSection?.subLinks && (
-        <div className="bg-gray-50/80 border-t border-gray-100">
+        <div className="lg:hidden bg-gray-50/80 border-t border-gray-100">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 py-1.5">
             <nav
               aria-label="Подразделы"
