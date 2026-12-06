@@ -7,8 +7,8 @@ const DIMENSIONS = {
   field: { select: ['ff.id AS "fieldId"', 'ff.name AS "fieldName"'], group: ['ff.id', 'ff.name'] },
   crop: { select: ['c.id AS "cropId"', 'c.name AS "cropName"'], group: ['c.id', 'c.name'] },
   season: { select: ['s.id AS "seasonId"', 's.name AS "seasonName"'], group: ['s.id', 's.name'] },
-  date: { select: ['f.harvest_date AS date'], group: ['f.harvest_date'] },
-  month: { select: ["to_char(f.harvest_date,'YYYY-MM') AS month"], group: ["to_char(f.harvest_date,'YYYY-MM')"] },
+  date: { select: ['d.date AS date'], group: ['d.date'] },
+  month: { select: ["to_char(d.date,'YYYY-MM') AS month"], group: ["to_char(d.date,'YYYY-MM')"] },
 };
 const FILTERS = {
   fieldId: { column: 'f.field_id', table: 'dim_fields' },
@@ -20,7 +20,8 @@ const FILTERS = {
 const JOINS = `FROM analytics.fact_harvests f
   JOIN analytics.dim_fields ff ON ff.id=f.field_id
   JOIN analytics.dim_crops c ON c.id=f.crop_id
-  JOIN analytics.dim_seasons s ON s.id=f.season_id`;
+  JOIN analytics.dim_seasons s ON s.id=f.season_id
+  JOIN analytics.dim_dates d ON d.date=f.harvest_date`;
 const READ_OPTIONS = { isolation: 'REPEATABLE READ READ ONLY' };
 
 function validateFilters(filters) {

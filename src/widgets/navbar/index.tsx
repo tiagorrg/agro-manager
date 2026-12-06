@@ -13,7 +13,6 @@ const NAV_LINKS = [
   { to: "/operations", label: "Журнал"     },
   { to: "/documents",  label: "Документы"  },
   { to: "/data-exchange", label: "XML-обмен" },
-  { to: "/analytics", label: "OLAP-анализ" },
   { to: "/reports",    label: "Отчёты"    },
   { to: "/reference-data", label: "Справочники" },
 ];

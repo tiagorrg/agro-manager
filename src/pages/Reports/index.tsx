@@ -1,6 +1,6 @@
 import { useSelectedSeasonData } from "../../shared/lib/useSeasonData";
-import { useState } from "react";
-import type { FormEvent } from "react";
+import { useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   fetchReports,
   type FieldStat,
@@ -9,6 +9,9 @@ import {
 } from "../../shared/api/reports";
 import { fetchFields } from "../../shared/api/fields";
 import { Select } from "../../shared/ui-kit/select";
+import { YieldAnalyticsPanel } from "../Analytics";
+
+type ReportsTab = "operations" | "yield";
 
 const TYPE_LABELS: Record<string, string> = {
   Посев: "Посев",
@@ -94,7 +97,9 @@ function FieldTable({ rows }: { rows: FieldStat[] }) {
             <div className="flex-1 min-w-0">
               <div className="flex items-center justify-between mb-1">
                 <span className="text-xs font-medium text-gray-700 truncate">{field.name}</span>
-                <span className="text-xs text-gray-400 shrink-0 ml-2">{field.completed}/{field.total}</span>
+                <span className="text-xs text-gray-400 shrink-0 ml-2">
+                  {field.completed}/{field.total}
+                </span>
               </div>
               <div className="report-chart-track h-2 bg-gray-100 rounded-full overflow-hidden">
                 <div
@@ -139,14 +144,16 @@ function isIOSDevice(): boolean {
   return /iphone|ipad|ipod/.test(agent) || isTouchMac;
 }
 
-export default function ReportsPage() {
+function OperationsReportPanel() {
   const [draftFilters, setDraftFilters] = useState<ReportFilters>(() => buildDefaultFilters());
   const [appliedFilters, setAppliedFilters] = useState<ReportFilters>(() => buildDefaultFilters());
-  const [printHint, setPrintHint] = useState<string | null>(null);
   const fieldsRequest = useSelectedSeasonData(fetchFields);
   const fields = fieldsRequest.data ?? [];
   const fieldsLoading = fieldsRequest.loading;
-  const {data, loading, error} = useSelectedSeasonData(seasonId => fetchReports({...appliedFilters, seasonId}), JSON.stringify(appliedFilters));
+  const { data, loading, error } = useSelectedSeasonData(
+    (seasonId) => fetchReports({ ...appliedFilters, seasonId }),
+    JSON.stringify(appliedFilters)
+  );
 
   const handleScopeChange = (scope: ReportScope) => {
     setDraftFilters((prev) => ({
@@ -171,120 +178,77 @@ export default function ReportsPage() {
   const maxType = Math.max(...Object.values(data?.byType ?? {}), 1);
   const statusTotal = Object.values(data?.byStatus ?? {}).reduce((sum, value) => sum + value, 0);
   const generatedAt = new Date().toLocaleDateString("ru");
-  const isIOS = isIOSDevice();
-
-  const handlePrint = async () => {
-    setPrintHint(null);
-
-    if (isIOS) {
-      if (navigator.share) {
-        try {
-          await navigator.share({
-            title: reportTitle,
-            text: "Откройте меню «Поделиться» и выберите «Печать».",
-            url: window.location.href,
-          });
-          return;
-        } catch (error) {
-          if (error instanceof DOMException && error.name === "AbortError") {
-            return;
-          }
-        }
-      }
-
-      setPrintHint("На iPhone откройте меню браузера «Поделиться» и выберите «Печать».");
-      return;
-    }
-
-    window.print();
-  };
 
   return (
-    <div className="max-w-5xl mx-auto py-8 px-4 flex flex-col gap-6 print-page">
-      <div className="print:hidden flex flex-col gap-4">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <h1 className="text-xl font-bold text-gray-800">Отчёты</h1>
-            <p className="text-sm text-gray-400 mt-1">
-              Соберите отчет по хозяйству или отдельному полю
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => void handlePrint()}
-            className="px-4 py-2 text-sm font-medium text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
-          >
-            {isIOS ? "Поделиться / печать" : "Печать"}
-          </button>
+    <>
+      <form
+        onSubmit={handleSubmit}
+        className="print:hidden bg-white rounded-2xl border border-gray-100 shadow-sm p-4 grid grid-cols-1 md:grid-cols-[1.2fr_1fr_1fr_1fr_auto] gap-3 items-end"
+      >
+        <div className="flex flex-col gap-1">
+          <label htmlFor="report-scope" className="text-[10px] font-medium text-gray-400 uppercase tracking-wide">
+            Тип отчета
+          </label>
+          <Select
+            id="report-scope"
+            value={draftFilters.scope}
+            onChange={(value) => handleScopeChange(value as ReportScope)}
+            options={[
+              { value: "farm", label: "По хозяйству" },
+              { value: "field", label: "По полю" },
+            ]}
+          />
         </div>
 
-        {printHint && (
-          <div className="rounded-xl border border-amber-100 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-            {printHint}
-          </div>
-        )}
+        <div className="flex flex-col gap-1">
+          <label htmlFor="report-field" className="text-[10px] font-medium text-gray-400 uppercase tracking-wide">
+            Поле
+          </label>
+          <Select
+            id="report-field"
+            value={draftFilters.fieldId ?? ""}
+            disabled={draftFilters.scope !== "field" || fieldsLoading}
+            onChange={(value) => setDraftFilters((prev) => ({ ...prev, fieldId: value }))}
+            options={[
+              { value: "", label: "Все поля" },
+              ...fields.map((field) => ({ value: field.id, label: field.name })),
+            ]}
+          />
+        </div>
 
-        <form
-          onSubmit={handleSubmit}
-          className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 grid grid-cols-1 md:grid-cols-[1.2fr_1fr_1fr_1fr_auto] gap-3 items-end"
+        <div className="flex flex-col gap-1">
+          <label htmlFor="report-date-from" className="text-[10px] font-medium text-gray-400 uppercase tracking-wide">
+            С
+          </label>
+          <input
+            id="report-date-from"
+            type="date"
+            value={draftFilters.dateFrom ?? ""}
+            onChange={(event) => setDraftFilters((prev) => ({ ...prev, dateFrom: event.target.value }))}
+            className="px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500"
+          />
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label htmlFor="report-date-to" className="text-[10px] font-medium text-gray-400 uppercase tracking-wide">
+            По
+          </label>
+          <input
+            id="report-date-to"
+            type="date"
+            value={draftFilters.dateTo ?? ""}
+            onChange={(event) => setDraftFilters((prev) => ({ ...prev, dateTo: event.target.value }))}
+            className="px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500"
+          />
+        </div>
+
+        <button
+          type="submit"
+          className="px-4 py-2 text-sm font-medium text-white bg-green-primary rounded-lg hover:bg-green-700 transition-colors"
         >
-          <div className="flex flex-col gap-1">
-            <label htmlFor="report-scope" className="text-[10px] font-medium text-gray-400 uppercase tracking-wide">Тип отчета</label>
-            <Select
-              id="report-scope"
-              value={draftFilters.scope}
-              onChange={(value) => handleScopeChange(value as ReportScope)}
-              options={[
-                { value: "farm", label: "По хозяйству" },
-                { value: "field", label: "По полю" },
-              ]}
-            />
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <label htmlFor="report-field" className="text-[10px] font-medium text-gray-400 uppercase tracking-wide">Поле</label>
-            <Select
-              id="report-field"
-              value={draftFilters.fieldId ?? ""}
-              disabled={draftFilters.scope !== "field" || fieldsLoading}
-              onChange={(value) => setDraftFilters((prev) => ({ ...prev, fieldId: value }))}
-              options={[
-                { value: "", label: "Все поля" },
-                ...fields.map((field) => ({ value: field.id, label: field.name })),
-              ]}
-            />
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <label htmlFor="report-date-from" className="text-[10px] font-medium text-gray-400 uppercase tracking-wide">С</label>
-            <input
-              id="report-date-from"
-              type="date"
-              value={draftFilters.dateFrom ?? ""}
-              onChange={(event) => setDraftFilters((prev) => ({ ...prev, dateFrom: event.target.value }))}
-              className="px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500"
-            />
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <label htmlFor="report-date-to" className="text-[10px] font-medium text-gray-400 uppercase tracking-wide">По</label>
-            <input
-              id="report-date-to"
-              type="date"
-              value={draftFilters.dateTo ?? ""}
-              onChange={(event) => setDraftFilters((prev) => ({ ...prev, dateTo: event.target.value }))}
-              className="px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500/30 focus:border-green-500"
-            />
-          </div>
-
-          <button
-            type="submit"
-            className="px-4 py-2 text-sm font-medium text-white bg-green-primary rounded-lg hover:bg-green-700 transition-colors"
-          >
-            Сформировать
-          </button>
-        </form>
-      </div>
+          Сформировать
+        </button>
+      </form>
 
       {loading && (
         <div className="flex items-center justify-center h-48 text-gray-400 text-sm">
@@ -310,7 +274,9 @@ export default function ReportsPage() {
             <div className="text-left sm:text-right text-xs text-gray-400">
               <p>Сформировано: {generatedAt}</p>
               {data.selectedField && (
-                <p>{data.selectedField.crop ?? "Не засеяно"} · {data.selectedField.area} га</p>
+                <p>
+                  {data.selectedField.crop ?? "Не засеяно"} · {data.selectedField.area} га
+                </p>
               )}
             </div>
           </div>
@@ -370,7 +336,9 @@ export default function ReportsPage() {
                     const pct = statusTotal > 0 ? Math.round((count / statusTotal) * 100) : 0;
                     return (
                       <div key={status} className="flex items-center gap-2">
-                        <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${STATUS_COLOR[status] ?? "bg-gray-400"}`} />
+                        <span
+                          className={`w-2.5 h-2.5 rounded-full shrink-0 ${STATUS_COLOR[status] ?? "bg-gray-400"}`}
+                        />
                         <span className="flex-1 text-xs text-gray-600">{status}</span>
                         <span className="text-xs text-gray-400">{count}</span>
                         <span className="text-xs font-semibold text-gray-700 w-9 text-right">{pct}%</span>
@@ -395,6 +363,112 @@ export default function ReportsPage() {
           </div>
         </section>
       )}
+    </>
+  );
+}
+
+export default function ReportsPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [printHint, setPrintHint] = useState<string | null>(null);
+  const activeTab: ReportsTab = searchParams.get("tab") === "yield" ? "yield" : "operations";
+  const isIOS = isIOSDevice();
+  const reportTitle = activeTab === "yield" ? "Анализ урожайности" : "Отчёты по хозяйству";
+
+  const selectTab = (tab: ReportsTab) => {
+    setPrintHint(null);
+    if (tab === "yield") {
+      setSearchParams({ tab: "yield" });
+    } else {
+      setSearchParams({});
+    }
+  };
+
+  const handlePrint = async () => {
+    setPrintHint(null);
+
+    if (isIOS) {
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: reportTitle,
+            text: "Откройте меню «Поделиться» и выберите «Печать».",
+            url: window.location.href,
+          });
+          return;
+        } catch (error) {
+          if (error instanceof DOMException && error.name === "AbortError") {
+            return;
+          }
+        }
+      }
+
+      setPrintHint("На iPhone откройте меню браузера «Поделиться» и выберите «Печать».");
+      return;
+    }
+
+    window.print();
+  };
+
+  return (
+    <div className="max-w-5xl mx-auto py-8 px-4 flex flex-col gap-6 print-page">
+      <div className="print:hidden flex flex-col gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h1 className="text-xl font-bold text-gray-800">Отчёты</h1>
+            <p className="text-sm text-gray-400 mt-1">
+              {activeTab === "yield"
+                ? "Сравнительный анализ урожайности по полям, культурам и сезонам"
+                : "Соберите отчет по хозяйству или отдельному полю"}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void handlePrint()}
+            className="px-4 py-2 text-sm font-medium text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
+          >
+            {isIOS ? "Поделиться / печать" : "Печать"}
+          </button>
+        </div>
+
+        <div
+          role="tablist"
+          aria-label="Разделы отчётов"
+          className="inline-flex self-start bg-white border border-gray-100 shadow-sm rounded-xl p-1 gap-1"
+        >
+          {(
+            [
+              { id: "operations", label: "Оперативный отчёт" },
+              { id: "yield", label: "Анализ урожайности" },
+            ] as const
+          ).map((tab) => {
+            const selected = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                onClick={() => selectTab(tab.id)}
+                className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
+                  selected
+                    ? "bg-green-primary text-white"
+                    : "text-gray-600 hover:bg-gray-100"
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {printHint && (
+          <div className="rounded-xl border border-amber-100 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            {printHint}
+          </div>
+        )}
+      </div>
+
+      {activeTab === "yield" ? <YieldAnalyticsPanel /> : <OperationsReportPanel />}
     </div>
   );
 }

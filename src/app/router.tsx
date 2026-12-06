@@ -12,7 +12,6 @@ import FieldsPage from "../pages/Fields";
 import OperationsPage from "../pages/Operations";
 import DataExchangePage from "../pages/DataExchange";
 import DocumentsPage from "../pages/Documents";
-import AnalyticsPage from "../pages/Analytics";
 
 import ReferenceDataPage from "../pages/ReferenceData";
 
@@ -92,7 +91,7 @@ export default function Router() {
           </ProtectedRoute>
         }
       />
-      <Route path="/analytics" element={<ProtectedRoute><AnalyticsPage /></ProtectedRoute>} />
+      <Route path="/analytics" element={<Navigate to="/reports?tab=yield" replace />} />
       <Route path="/data-exchange" element={<ProtectedRoute><DataExchangePage /></ProtectedRoute>} />
       <Route path="/reference-data" element={<ProtectedRoute><ReferenceDataPage /></ProtectedRoute>} />
       <Route

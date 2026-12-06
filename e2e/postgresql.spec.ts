@@ -147,51 +147,53 @@ test('OLAP slice pivot consolidate drilldown; correction and deletion stay stale
   await login(page);
   const refreshes:string[] = [];
   page.on('request',r => {if(r.method()==='POST' && r.url().endsWith('/analytics/refresh')) refreshes.push(r.url());});
-  await nav(page,'OLAP-анализ');
-  await expect(page.getByText(/Хранилище ещё не создано/)).toBeVisible();
+  await nav(page,'Отчёты');
+  await page.getByRole('tab',{name:'Анализ урожайности',exact:true}).click();
+  await expect(page.getByText(/Витрина урожайности ещё не создана/)).toBeVisible();
   await page.getByRole('button',{name:'Создать снимок',exact:true}).click();
-  await expect(page.getByTestId('pivot-total')).toHaveText('30 т · 10 га · 30 ц/га');
+  await expect(page.getByTestId('analytics-summary')).toHaveText('Итого в срезе: 30 т · 10 га · 30 ц/га');
   await expect(page.getByTestId('analytics-snapshot')).toContainText('Фактов: 3');
   const originalSnapshot = await page.getByTestId('analytics-snapshot').textContent();
   await page.getByLabel('Поле аналитики').selectOption('olap-a');
-  await expect(page.getByTestId('pivot-total')).toHaveText('10 т · 2 га · 50 ц/га');
+  await expect(page.getByTestId('analytics-summary')).toHaveText('Итого в срезе: 10 т · 2 га · 50 ц/га');
   await page.getByLabel('Поле аналитики').selectOption('');
   await page.getByRole('button',{name:'Повернуть таблицу',exact:true}).click();
-  await expect(page.getByTestId('pivot-total')).toHaveText('30 т · 10 га · 30 ц/га');
+  await expect(page.getByTestId('analytics-summary')).toHaveText('Итого в срезе: 30 т · 10 га · 30 ц/га');
   await page.getByRole('button',{name:'Сводка по хозяйству',exact:true}).click();
-  await expect(page.getByTestId('pivot-total')).toHaveText('30 т · 10 га · 30 ц/га');
+  await expect(page.getByTestId('analytics-summary')).toHaveText('Итого в срезе: 30 т · 10 га · 30 ц/га');
   await page.getByRole('button',{name:'Детализация Хозяйство / Хозяйство',exact:true}).click();
   await expect(page.getByTestId('analytics-drilldown').locator('tbody tr')).toHaveCount(2);
   await page.getByTestId('season-select').selectOption('olap-2025');
   await expect(page.getByTestId('analytics-drilldown')).toHaveCount(0);
-  await expect(page.getByTestId('pivot-total')).toHaveText('12 т · 4 га · 30 ц/га');
+  await expect(page.getByTestId('analytics-summary')).toHaveText('Итого в срезе: 12 т · 4 га · 30 ц/га');
   expect(refreshes).toHaveLength(1);
   await page.getByLabel('Сезоны аналитики').selectOption('all');
-  await expect(page.getByTestId('pivot-total')).toHaveText('42 т · 14 га · 30 ц/га');
+  await expect(page.getByTestId('analytics-summary')).toHaveText('Итого в срезе: 42 т · 14 га · 30 ц/га');
   await expect(page.getByTestId('season-select')).toHaveValue('olap-2025');
   await page.getByLabel('Сезоны аналитики').selectOption('snapshot:olap-2026');
-  await expect(page.getByTestId('pivot-total')).toHaveText('30 т · 10 га · 30 ц/га');
+  await expect(page.getByTestId('analytics-summary')).toHaveText('Итого в срезе: 30 т · 10 га · 30 ц/га');
   const corrected = await page.request.put('http://localhost:3310/harvests/olap-h1',{data:{date:'2026-07-01',grossHarvest:30,harvestedArea:2}});
   expect(corrected.ok()).toBeTruthy();
   await page.getByRole('button',{name:'Повернуть таблицу',exact:true}).click();
-  await expect(page.getByTestId('pivot-total')).toHaveText('30 т · 10 га · 30 ц/га');
+  await expect(page.getByTestId('analytics-summary')).toHaveText('Итого в срезе: 30 т · 10 га · 30 ц/га');
   await expect(page.getByTestId('analytics-snapshot')).toHaveText(originalSnapshot!);
-  await page.getByRole('button',{name:'Обновить хранилище',exact:true}).click();
-  await expect(page.getByTestId('pivot-total')).toHaveText('50 т · 10 га · 50 ц/га');
+  await page.getByRole('button',{name:'Обновить данные',exact:true}).click();
+  await expect(page.getByTestId('analytics-summary')).toHaveText('Итого в срезе: 50 т · 10 га · 50 ц/га');
   await expect(page.getByTestId('analytics-snapshot')).not.toHaveText(originalSnapshot!);
   const deleted = await page.request.delete('http://localhost:3310/harvests/olap-h2'); expect(deleted.ok()).toBeTruthy();
   await page.getByRole('button',{name:'Повернуть таблицу',exact:true}).click();
-  await expect(page.getByTestId('pivot-total')).toHaveText('50 т · 10 га · 50 ц/га');
-  await page.getByRole('button',{name:'Обновить хранилище',exact:true}).click();
-  await expect(page.getByTestId('pivot-total')).toHaveText('30 т · 2 га · 150 ц/га');
+  await expect(page.getByTestId('analytics-summary')).toHaveText('Итого в срезе: 50 т · 10 га · 50 ц/га');
+  await page.getByRole('button',{name:'Обновить данные',exact:true}).click();
+  await expect(page.getByTestId('analytics-summary')).toHaveText('Итого в срезе: 30 т · 2 га · 150 ц/га');
   await expect(page.getByTestId('analytics-snapshot')).toContainText('Фактов: 2');
   for(const width of [375,768,1280]) {
     await page.setViewportSize({width,height:900});
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
     if(width<1280) {
       await page.getByRole('button',{name:'Открыть меню',exact:true}).click();
-      await page.getByRole('complementary',{name:'Мобильное меню'}).getByRole('link',{name:'OLAP-анализ',exact:true}).click();
-    } else await nav(page,'OLAP-анализ');
+      await page.getByRole('complementary',{name:'Мобильное меню'}).getByRole('link',{name:'Отчёты',exact:true}).click();
+    } else await nav(page,'Отчёты');
+    await page.getByRole('tab',{name:'Анализ урожайности',exact:true}).click();
   }
   await page.screenshot({path:'.tmp/task15/olap-browser.png',fullPage:true});
 });
@@ -200,10 +202,11 @@ test('guest OLAP initial state is read-only and never silently refreshes', async
   process.loadEnvFile('backend/.env.local');
   const {resetTestDatabase,closeTestDatabase} = require('../backend/test/helpers/testDatabase');
   try {await resetTestDatabase();} finally {await closeTestDatabase();}
-  await login(page,'guest'); await nav(page,'OLAP-анализ');
+  await login(page,'guest'); await nav(page,'Отчёты');
+  await page.getByRole('tab',{name:'Анализ урожайности',exact:true}).click();
   await expect(page.getByText(/Для создания снимка обратитесь к агроному/)).toBeVisible();
   await expect(page.getByRole('button',{name:'Создать снимок',exact:true})).toHaveCount(0);
-  await expect(page.getByRole('button',{name:'Обновить хранилище',exact:true})).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Обновить данные',exact:true})).toHaveCount(0);
 });
 
 // F02: the named row is edited through the UI, then read through both HTTP and UI.
